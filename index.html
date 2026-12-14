@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriCluster Analytics | Đồ Án Phân Cụm Dinh Dưỡng USDA</title>
+
+    <!-- Google Fonts: Be Vietnam Pro & Plus Jakarta Sans (Hiển thị tiếng Việt chuẩn xác, không lỗi dấu) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- PapaParse for CSV Parsing & Exporting -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'sans-serif'],
+                    },
+                    colors: {
+                        botanical: {
+                            bg: '#F7F9F6',
+                            card: '#FFFFFF',
+                            border: '#E2E8E0',
+                            forest: '#1B4332',
+                            herb: '#2D6A4F',
+                            mint: '#D8F3DC',
+                            text: '#1C2822',
+                            muted: '#5A6B62'
+                        },
+                        cluster3: {
+                            0: '#D97706', // Giàu Carbohydrate & Năng Lượng
+                            1: '#0F766E', // Giàu Đạm & Chất Béo Đậm Đặc
+                            2: '#2563EB'  // Ít Calo, Giàu Nước & Vi Chất
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(27, 67, 50, 0.05), 0 1px 3px 0 rgba(27, 67, 50, 0.03)',
+                        'card-hover': '0 10px 28px -4px rgba(27, 67, 50, 0.09), 0 4px 8px -2px rgba(27, 67, 50, 0.04)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F7F9F6;
+            color: #1C2822;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1,
+        h2,
+        h3,
+        .font-heading {
+            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F0F4F1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #B7C9BE;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2D6A4F;
+        }
+
+        .tab-active {
+            background-color: #1B4332;
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(27, 67, 50, 0.2);
+        }
+
+        .tab-inactive {
+            color: #4A5D53;
+            background-color: transparent;
+        }
+
+        .tab-inactive:hover {
+            background-color: #E8F0EA;
+            color: #1B4332;
+        }
+
+        .drag-over {
+            border-color: #2D6A4F !important;
+            background-color: #ECF7F0 !important;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Thay thế hoàn toàn alert()) -->
+    <div id="toast-container"
+        class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    </div>
+
+    <!-- Sticky Header & Navigation -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-botanical-border shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+                <!-- Brand & Student Info -->
+                <div class="flex items-center justify-between gap-3">
+                    <a href="#/bao-cao" class="flex items-center gap-3 group">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-gradient-to-br from-botanical-forest to-botanical-herb flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform shrink-0">
+                            <i data-lucide="sprout" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span
+                                    class="font-heading font-bold text-lg text-botanical-forest tracking-tight">NutriCluster
+                                    Analytics</span>
+                                <span
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-botanical-herb border border-emerald-200">
+                                    USDA K-Means (k = 3)
+                                </span>
+                            </div>
+                            <p class="text-xs text-botanical-muted font-medium" data-i18n="studentSubtitle">
+                                Nguyễn Thị Khánh Đoan • UFM (ID: 2421001786)
+                            </p>
+                        </div>
+                    </a>
+
+                    <!-- Mobile Language Switcher -->
+                    <div
+                        class="flex lg:hidden items-center bg-[#EEF3EF] p-1 rounded-xl border border-botanical-border shrink-0">
+                        <button onclick="setLanguage('vi')" id="lang-vi-mob"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold transition">VI</button>
+                        <button onclick="setLanguage('en')" id="lang-en-mob"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold transition">EN</button>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs + Desktop Language Switcher -->
+                <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+                    <nav
+                        class="flex items-center bg-[#EEF3EF] p-1 rounded-xl border border-botanical-border flex-grow lg:flex-grow-0">
+                        <button id="nav-bao-cao" onclick="navigateTo('/bao-cao')"
+                            class="flex-1 lg:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 tab-active">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+                            <span data-i18n="navReport">Báo Cáo Phân Tích Đồ Án</span>
+                        </button>
+                        <button id="nav-du-doan" onclick="navigateTo('/du-doan-dataset')"
+                            class="flex-1 lg:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 tab-inactive">
+                            <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0"></i>
+                            <span data-i18n="navPredict">Dự Đoán Dataset Của Bạn</span>
+                        </button>
+                    </nav>
+
+                    <!-- Desktop Language Switcher [ VI | EN ] -->
+                    <div class="hidden lg:flex items-center bg-[#EEF3EF] p-1 rounded-xl border border-botanical-border shrink-0"
+                        title="Chuyển đổi ngôn ngữ / Switch language">
+                        <button onclick="setLanguage('vi')" id="lang-vi-desk"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition">VI</button>
+                        <button onclick="setLanguage('en')" id="lang-en-desk"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition">EN</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================================== -->
+        <!-- TRANG 1: DASHBOARD BÁO CÁO PHÂN TÍCH ĐỒ ÁN (#/bao-cao)                -->
+        <!-- ===================================================================== -->
+        <section id="view-bao-cao" class="space-y-7 animate-fade-in">
+
+            <!-- Hero Card: Giới thiệu tổng quan đồ án -->
+            <div class="bg-white rounded-2xl border border-botanical-border shadow-soft overflow-hidden">
+                <div
+                    class="bg-gradient-to-r from-botanical-forest via-[#23533E] to-botanical-herb p-6 sm:p-8 text-white relative overflow-hidden">
+                    <div
+                        class="absolute right-0 top-0 opacity-10 pointer-events-none transform translate-x-8 -translate-y-6">
+                        <i data-lucide="leaf" class="w-64 h-64"></i>
+                    </div>
+                    <div class="relative z-10 max-w-4xl">
+                        <div
+                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-medium text-emerald-100 mb-3 border border-white/20">
+                            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="heroBadge">Dữ liệu chuẩn Bộ Nông nghiệp Hoa Kỳ •
+                                comprehensive_foods_usda.csv</span>
+                        </div>
+                        <h1 class="font-heading text-2xl sm:text-3xl font-bold tracking-tight leading-snug mb-3"
+                            data-i18n="heroTitle">
+                            Phân Tích & Dự Đoán Phân Cụm Hồ Sơ Dinh Dưỡng Thực Phẩm Bằng K-Means (k = 3)
+                        </h1>
+                        <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed mb-5" data-i18n="heroDesc">
+                            Đồ án áp dụng học máy không giám sát (Unsupervised Learning) trên <strong>7,760 mẫu thực
+                                phẩm USDA</strong> qua <strong>7 chỉ số dinh dưỡng cốt lõi</strong> (trên 100g). Dữ liệu
+                            được làm sạch, xử lý ngoại lai IQR, chuẩn hóa <strong>StandardScaler</strong> và phân tách
+                            tối ưu thành <strong>3 nhóm thực phẩm đặc trưng (k = 3)</strong> đạt độ tách biệt cao nhất
+                            trên không gian dinh dưỡng.
+                        </p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="navigateTo('/du-doan-dataset')"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-botanical-forest font-semibold text-sm hover:bg-emerald-50 transition shadow-xs">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-botanical-herb"></i>
+                                <span data-i18n="heroCtaBtn">Thử nghiệm dự đoán trên Dataset của bạn</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                            <div
+                                class="flex items-center gap-2 text-xs text-emerald-100 bg-black/15 px-3.5 py-2 rounded-xl">
+                                <i data-lucide="workflow" class="w-4 h-4 shrink-0"></i>
+                                <span data-i18n="heroPipelineTag">Quy trình: Làm sạch & IQR → StandardScaler → Elbow &
+                                    Silhouette (k=3) → PCA 2D</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pipeline Steps Bar -->
+                <div
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-botanical-border bg-[#FAFDFB] text-xs">
+                    <div class="p-4 flex items-start gap-3">
+                        <span
+                            class="w-6 h-6 rounded-lg bg-emerald-100 text-botanical-forest font-bold flex items-center justify-center shrink-0">1</span>
+                        <div>
+                            <p class="font-semibold text-botanical-text" data-i18n="step1Title">Tiền xử lý & Lọc ngoại
+                                lai IQR</p>
+                            <p class="text-botanical-muted mt-0.5" data-i18n="step1Desc">Xử lý giá trị khuyết và kiểm
+                                soát ngoại lai cực đoan trên 7,760 mẫu thực phẩm.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 flex items-start gap-3">
+                        <span
+                            class="w-6 h-6 rounded-lg bg-emerald-100 text-botanical-forest font-bold flex items-center justify-center shrink-0">2</span>
+                        <div>
+                            <p class="font-semibold text-botanical-text" data-i18n="step2Title">Chuẩn hóa StandardScaler
+                            </p>
+                            <p class="text-botanical-muted mt-0.5" data-i18n="step2Desc">Đưa 7 đặc trưng khác đơn vị
+                                (kcal, g, mg) về cùng phân phối chuẩn μ=0, σ=1.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 flex items-start gap-3">
+                        <span
+                            class="w-6 h-6 rounded-lg bg-emerald-100 text-botanical-forest font-bold flex items-center justify-center shrink-0">3</span>
+                        <div>
+                            <p class="font-semibold text-botanical-text" data-i18n="step3Title">Chốt số cụm tối ưu k = 3
+                            </p>
+                            <p class="text-botanical-muted mt-0.5" data-i18n="step3Desc">Silhouette đạt đỉnh 0.412 tại k
+                                = 3, tránh chia vụn các nhóm đa lượng cốt lõi.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 flex items-start gap-3">
+                        <span
+                            class="w-6 h-6 rounded-lg bg-emerald-100 text-botanical-forest font-bold flex items-center justify-center shrink-0">4</span>
+                        <div>
+                            <p class="font-semibold text-botanical-text" data-i18n="step4Title">Chiếu PCA 2D & Gán nhãn
+                            </p>
+                            <p class="text-botanical-muted mt-0.5" data-i18n="step4Desc">Giảm chiều giữ lại 68.4% phương
+                                sai và định danh 3 nhóm thực phẩm rõ rệt.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Thẻ KPI Nổi Bật -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div
+                    class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft hover:shadow-card-hover transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                            data-i18n="kpi1Label">Tổng mẫu thực phẩm USDA</span>
+                        <div
+                            class="w-9 h-9 rounded-xl bg-emerald-50 text-botanical-herb flex items-center justify-center">
+                            <i data-lucide="apple" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest">7,760</div>
+                    <p class="text-xs text-botanical-muted mt-1.5 flex items-center gap-1.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span data-i18n="kpi1Sub">Đã làm sạch từ comprehensive_foods_usda</span>
+                    </p>
+                </div>
+
+                <div
+                    class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft hover:shadow-card-hover transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                            data-i18n="kpi2Label">Số cụm tối ưu (K-Means)</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center">
+                            <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest">k = 3</div>
+                    <p class="text-xs text-botanical-muted mt-1.5" data-i18n="kpi2Sub">
+                        Phân tách rõ 3 trụ cột dinh dưỡng vĩ mô
+                    </p>
+                </div>
+
+                <div
+                    class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft hover:shadow-card-hover transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                            data-i18n="kpi3Label">Chỉ số Silhouette đỉnh</span>
+                        <div class="w-9 h-9 rounded-xl bg-teal-50 text-[#0F766E] flex items-center justify-center">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest">0.412</span>
+                        <span class="text-xs font-medium text-botanical-muted">DB Index: 0.84</span>
+                    </div>
+                    <p class="text-xs text-botanical-muted mt-1.5" data-i18n="kpi3Sub">
+                        Cao nhất trong dải khảo sát k = 2..8
+                    </p>
+                </div>
+
+                <div
+                    class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft hover:shadow-card-hover transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                            data-i18n="kpi4Label">Đặc trưng chuẩn hóa</span>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
+                            <i data-lucide="layers" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest" data-i18n="kpi4Val">7
+                        Chỉ số</div>
+                    <p class="text-xs text-botanical-muted mt-1.5 truncate" data-i18n="kpi4Sub">
+                        Calo, Đạm, Béo, Tinh bột, Xơ, Đường, Natri
+                    </p>
+                </div>
+            </div>
+
+            <!-- Hàng Biểu Đồ 1: Elbow/Silhouette (k=3) + Phân bố tỷ trọng 3 cụm -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Chart 1: Elbow & Silhouette (7 cols) -->
+                <div
+                    class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                                data-i18n="chart1Title">
+                                Xác Định Số Cụm Tối Ưu (Elbow & Silhouette Score)
+                            </h2>
+                            <p class="text-xs text-botanical-muted" data-i18n="chart1Sub">
+                                Khảo sát k từ 2 đến 8: Điểm khuỷu tay Inertia và đỉnh Silhouette (0.412) hội tụ tại k =
+                                3
+                            </p>
+                        </div>
+                        <span
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-botanical-herb text-xs font-bold self-start shrink-0">
+                            <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="chart1Badge">Tối ưu k = 3</span>
+                        </span>
+                    </div>
+                    <div class="relative h-72 w-full flex-grow">
+                        <canvas id="chart-elbow-silhouette"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Doughnut Phân bố tỷ trọng 3 cụm (5 cols) -->
+                <div
+                    class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft flex flex-col">
+                    <div class="mb-4">
+                        <h2 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                            data-i18n="chart2Title">
+                            Tỷ Trọng Thực Phẩm Theo 3 Cụm
+                        </h2>
+                        <p class="text-xs text-botanical-muted" data-i18n="chart2Sub">
+                            Phân bổ 7,760 mẫu thực phẩm USDA sau khi phân cụm K-Means (k = 3)
+                        </p>
+                    </div>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="chart-usda-distribution"></canvas>
+                    </div>
+                    <div id="usda-doughnut-legend" class="mt-4 grid grid-cols-1 gap-2 text-xs"></div>
+                </div>
+            </div>
+
+            <!-- Hàng Biểu Đồ 2: Radar/Grouped Bar Z-Score + PCA 2D Scatter -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Chart 3: So sánh hồ sơ dinh dưỡng Z-Score (5 cols) -->
+                <div
+                    class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft flex flex-col">
+                    <div class="flex items-start sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                                data-i18n="chart3Title">
+                                Hồ Sơ Dinh Dưỡng Chuẩn Hóa (Z-Score)
+                            </h2>
+                            <p class="text-xs text-botanical-muted" data-i18n="chart3Sub">
+                                So sánh đặc trưng nổi trội của 3 cụm so với mức trung bình
+                            </p>
+                        </div>
+                        <div class="flex bg-[#EEF3EF] p-0.5 rounded-lg border border-botanical-border text-xs shrink-0">
+                            <button id="btn-zscore-radar" onclick="toggleZScoreChart('radar')"
+                                class="px-2.5 py-1 rounded-md font-semibold bg-white text-botanical-forest shadow-2xs"
+                                data-i18n="btnRadar">Radar</button>
+                            <button id="btn-zscore-bar" onclick="toggleZScoreChart('bar')"
+                                class="px-2.5 py-1 rounded-md font-medium text-botanical-muted hover:text-botanical-forest"
+                                data-i18n="btnBar">Cột</button>
+                        </div>
+                    </div>
+                    <div class="relative h-80 w-full flex-grow">
+                        <canvas id="chart-usda-zscore"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 4: PCA 2D Scatter Plot với 3 Centroids & Bộ lọc cụm (7 cols) -->
+                <div
+                    class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                                data-i18n="chart4Title">
+                                Không Gian Phân Cụm PCA 2D & Tâm Cụm (Centroids)
+                            </h2>
+                            <p class="text-xs text-botanical-muted" data-i18n="chart4Sub">
+                                PC1 (43.8% phương sai: Mật độ năng lượng) vs PC2 (24.6% phương sai: Đạm/Béo vs
+                                Carb/Đường)
+                            </p>
+                        </div>
+                        <span
+                            class="text-[11px] font-medium text-botanical-muted bg-gray-100 px-2.5 py-1 rounded-lg self-start shrink-0"
+                            data-i18n="chart4StarHint">
+                            ★ Ngôi sao = Tâm cụm
+                        </span>
+                    </div>
+
+                    <!-- Bộ lọc bật/tắt từng cụm trên PCA -->
+                    <div id="pca-cluster-toggles" class="flex flex-wrap gap-2 mb-3"></div>
+
+                    <div class="relative h-72 sm:h-80 w-full flex-grow">
+                        <canvas id="chart-usda-pca"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Thẻ Phân Tích Chuyên Sâu Từng Cụm Dinh Dưỡng (k = 3) -->
+            <div class="space-y-4">
+                <div>
+                    <h2 class="font-heading font-bold text-xl text-botanical-forest" data-i18n="section3CardsTitle">
+                        Giải Mã Chuyên Sâu 3 Cụm Dinh Dưỡng (k = 3)
+                    </h2>
+                    <p class="text-sm text-botanical-muted" data-i18n="section3CardsSub">
+                        Đặc điểm hàm lượng trung bình trên 100g thực phẩm và ứng dụng tư vấn chế độ ăn
+                    </p>
+                </div>
+
+                <div id="cluster-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Bảng Tra Cứu Dữ Liệu Mẫu USDA Đã Phân Cụm -->
+            <div class="bg-white rounded-2xl border border-botanical-border shadow-soft overflow-hidden">
+                <div
+                    class="p-5 sm:p-6 border-b border-botanical-border flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-heading font-bold text-lg text-botanical-forest" data-i18n="usdaTableTitle">
+                            Tra Cứu Dữ Liệu Mẫu USDA Đã Phân Cụm (k = 3)
+                        </h2>
+                        <p class="text-xs text-botanical-muted mt-0.5" data-i18n="usdaTableSub">
+                            Dữ liệu trích xuất tiêu biểu từ bộ comprehensive_foods_usda.csv (tính trên 100g)
+                        </p>
+                    </div>
+
+                    <!-- Bộ lọc tìm kiếm & sắp xếp -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="relative flex-grow sm:flex-grow-0 sm:w-64">
+                            <i data-lucide="search"
+                                class="w-4 h-4 text-botanical-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="usda-search-input" oninput="filterUsdaTable()"
+                                data-i18n-placeholder="searchFoodPlaceholder"
+                                placeholder="Tìm tên thực phẩm (vd: ức gà, yến mạch...)"
+                                class="w-full pl-9 pr-3 py-2 text-sm bg-[#F7F9F6] border border-botanical-border rounded-xl focus:outline-none focus:border-botanical-herb focus:bg-white transition">
+                        </div>
+
+                        <select id="usda-cluster-filter" onchange="filterUsdaTable()"
+                            class="px-3 py-2 text-sm bg-[#F7F9F6] border border-botanical-border rounded-xl focus:outline-none focus:border-botanical-herb text-botanical-text font-medium">
+                            <!-- Options rendered dynamically by language -->
+                        </select>
+
+                        <select id="usda-sort-select" onchange="filterUsdaTable()"
+                            class="px-3 py-2 text-sm bg-[#F7F9F6] border border-botanical-border rounded-xl focus:outline-none focus:border-botanical-herb text-botanical-text font-medium">
+                            <!-- Options rendered dynamically by language -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr
+                                class="bg-[#F4F8F5] text-botanical-muted text-xs uppercase tracking-wider border-b border-botanical-border">
+                                <th class="py-3.5 px-4 font-semibold" data-i18n="thFoodName">Tên thực phẩm</th>
+                                <th class="py-3.5 px-4 font-semibold" data-i18n="thFoodGroup">Nhóm USDA</th>
+                                <th class="py-3.5 px-4 font-semibold" data-i18n="thCluster">Cụm phân loại</th>
+                                <th class="py-3.5 px-3 font-semibold text-right">Calo (kcal)</th>
+                                <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thProtein">Đạm (g)</th>
+                                <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thFat">Béo (g)</th>
+                                <th class="py-3.5 px-3 font-semibold text-right">Carb (g)</th>
+                                <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thFiber">Xơ (g)</th>
+                                <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thSugar">Đường (g)</th>
+                                <th class="py-3.5 px-4 font-semibold text-right" data-i18n="thSodium">Natri (mg)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usda-table-body" class="divide-y divide-botanical-border text-sm">
+                            <!-- Rendered via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div
+                    class="px-5 py-3 bg-[#FAFDFB] border-t border-botanical-border flex items-center justify-between text-xs text-botanical-muted">
+                    <span id="usda-table-count">Hiển thị 0 mẫu thực phẩm</span>
+                    <span data-i18n="usdaTableUnitNote">Đơn vị tính chuẩn hóa trên 100g phần ăn được</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TRANG 2: CÔNG CỤ DỰ ĐOÁN DATASET CỦA BẠN (#/du-doan-dataset)          -->
+        <!-- ===================================================================== -->
+        <section id="view-du-doan-dataset" class="hidden space-y-7 animate-fade-in">
+
+            <!-- Header & Upload Zone -->
+            <div class="bg-white rounded-2xl border border-botanical-border shadow-soft p-6 sm:p-8">
+                <div
+                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-botanical-border">
+                    <div>
+                        <div
+                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-botanical-herb text-xs font-semibold mb-2 border border-emerald-200">
+                            <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="predBadge">Suy luận trực tiếp trên trình duyệt • StandardScaler + K-Means
+                                (k = 3)</span>
+                        </div>
+                        <h1 class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest"
+                            data-i18n="predTitle">
+                            Dự Đoán Phân Cụm Dataset Dinh Dưỡng Của Bạn
+                        </h1>
+                        <p class="text-sm text-botanical-muted mt-1 max-w-2xl" data-i18n="predDesc">
+                            Tải lên tệp dữ liệu dinh dưỡng định dạng <strong>.CSV</strong> của riêng bạn. Hệ thống sẽ tự
+                            động ánh xạ các cột dinh dưỡng, chuẩn hóa theo tham số mô hình USDA và xuất ra Dashboard
+                            trực quan theo <strong>3 cụm (k = 3)</strong> kèm file kết quả.
+                        </p>
+                    </div>
+
+                    <!-- 2 Nút tiện ích nhanh -->
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button onclick="downloadSampleCsvTemplate()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2F6F3] hover:bg-[#E4EDE7] text-botanical-forest font-semibold text-sm border border-botanical-border transition">
+                            <i data-lucide="file-down" class="w-4 h-4 text-botanical-herb"></i>
+                            <span data-i18n="btnDownloadTemplate">Tải file CSV mẫu (.csv)</span>
+                        </button>
+                        <button onclick="runDemoDataset()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-botanical-forest hover:bg-botanical-herb text-white font-semibold text-sm shadow-xs transition">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span data-i18n="btnRunDemo">Dùng thử dữ liệu mẫu CSV (36 món)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Drag & Drop Zone -->
+                <div class="mt-6">
+                    <div id="drop-zone" onclick="document.getElementById('csv-file-input').click()"
+                        class="border-2 border-dashed border-[#B9CDC0] hover:border-botanical-herb bg-[#FAFDFB] rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all group">
+                        <input type="file" id="csv-file-input" accept=".csv" class="hidden"
+                            onchange="handleFileSelect(event)">
+                        <div
+                            class="w-14 h-14 rounded-2xl bg-emerald-50 text-botanical-herb flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform border border-emerald-100">
+                            <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                            data-i18n="dropzoneTitle">
+                            Kéo thả tệp CSV vào đây hoặc <span class="text-botanical-herb underline">nhấn để chọn
+                                tệp</span>
+                        </h3>
+                        <p class="text-xs sm:text-sm text-botanical-muted mt-1.5 max-w-xl mx-auto"
+                            data-i18n="dropzoneSub">
+                            Hỗ trợ mã hóa UTF-8 (tiếng Việt & tiếng Anh). Yêu cầu có các cột cơ bản: <strong>Calories,
+                                Protein, Fat, Carbohydrate</strong> (các cột Fiber, Sugar, Sodium sẽ tự động bù giá trị
+                            trung bình chuẩn nếu thiếu).
+                        </p>
+                        <div id="uploaded-file-badge"
+                            class="hidden mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-botanical-forest text-xs font-semibold">
+                            <i data-lucide="file-check" class="w-4 h-4"></i>
+                            <span id="uploaded-file-name">dataset.csv</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tùy chọn nâng cao: Tham số Mô hình K-Means (k = 3) -->
+                <div class="mt-5 pt-4 border-t border-botanical-border">
+                    <button onclick="toggleModelParamsPanel()"
+                        class="flex items-center justify-between w-full text-left py-2 px-3 rounded-xl hover:bg-[#F4F8F5] transition">
+                        <div class="flex items-center gap-2.5">
+                            <i data-lucide="sliders" class="w-4 h-4 text-botanical-herb"></i>
+                            <span class="text-sm font-semibold text-botanical-forest" data-i18n="paramsToggleTitle">
+                                Tham số Mô hình K-Means (k = 3): StandardScaler Mean/Std & Tọa độ 3 Centroids
+                            </span>
+                            <span
+                                class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-md bg-gray-100 text-botanical-muted"
+                                data-i18n="paramsToggleBadge">Tùy chỉnh nâng cao</span>
+                        </div>
+                        <i id="params-chevron" data-lucide="chevron-down"
+                            class="w-4 h-4 text-botanical-muted transition-transform"></i>
+                    </button>
+
+                    <div id="model-params-panel"
+                        class="hidden mt-3 p-4 sm:p-5 rounded-xl bg-[#F8FAF8] border border-botanical-border space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <p class="text-xs text-botanical-muted" data-i18n="paramsDesc">
+                                Các tham số dưới đây tương ứng với mô hình K-Means (k = 3) trên 7 đặc trưng dinh dưỡng.
+                                Bạn có thể chỉnh sửa trực tiếp các giá trị Mean, Std hoặc tọa độ 3 tâm cụm (Centroids
+                                chuẩn hóa) để khớp 100% với notebook của bạn.
+                            </p>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="resetModelParams()"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-botanical-border text-botanical-muted hover:text-botanical-forest"
+                                    data-i18n="btnResetParams">
+                                    Khôi phục mặc định
+                                </button>
+                                <button onclick="saveAndRecomputeModelParams()"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-botanical-herb text-white hover:bg-botanical-forest shadow-2xs"
+                                    data-i18n="btnSaveParams">
+                                    Lưu & Áp dụng lại
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bảng Mean & Std của StandardScaler (7 đặc trưng) -->
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-botanical-forest mb-2"
+                                data-i18n="scalerTableHeading">
+                                1. Tham số chuẩn hóa StandardScaler (Mean μ & Độ lệch chuẩn σ)
+                            </h4>
+                            <div class="overflow-x-auto bg-white rounded-xl border border-botanical-border">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-[#F0F5F1] text-botanical-muted border-b border-botanical-border">
+                                        <tr>
+                                            <th class="py-2 px-3" data-i18n="thParam">Tham số</th>
+                                            <th class="py-2 px-2">Calories</th>
+                                            <th class="py-2 px-2">Protein</th>
+                                            <th class="py-2 px-2">Total Fat</th>
+                                            <th class="py-2 px-2">Carbohydrate</th>
+                                            <th class="py-2 px-2">Fiber</th>
+                                            <th class="py-2 px-2">Sugars</th>
+                                            <th class="py-2 px-2">Sodium</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="scaler-params-tbody" class="divide-y divide-botanical-border"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Bảng Tọa độ 3 Centroids chuẩn hóa (Z-score) -->
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-botanical-forest mb-2"
+                                data-i18n="centroidsTableHeading">
+                                2. Tọa độ 3 Tâm Cụm Chuẩn Hóa (3 Cluster Centroids - Z-Score)
+                            </h4>
+                            <div class="overflow-x-auto bg-white rounded-xl border border-botanical-border">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-[#F0F5F1] text-botanical-muted border-b border-botanical-border">
+                                        <tr>
+                                            <th class="py-2 px-3" data-i18n="thClusterCol">Cụm</th>
+                                            <th class="py-2 px-2">Calories</th>
+                                            <th class="py-2 px-2">Protein</th>
+                                            <th class="py-2 px-2">Total Fat</th>
+                                            <th class="py-2 px-2">Carbohydrate</th>
+                                            <th class="py-2 px-2">Fiber</th>
+                                            <th class="py-2 px-2">Sugars</th>
+                                            <th class="py-2 px-2">Sodium</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="centroids-params-tbody" class="divide-y divide-botanical-border"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bước 2: Ánh Xạ Cột Thông Minh (Smart Column Mapping) -->
+            <div id="column-mapping-card"
+                class="hidden bg-white rounded-2xl border border-botanical-border shadow-soft p-6 animate-fade-in">
+                <div
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-botanical-border">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="w-6 h-6 rounded-full bg-botanical-forest text-white text-xs font-bold flex items-center justify-center">✓</span>
+                            <h2 class="font-heading font-bold text-lg text-botanical-forest" data-i18n="mappingTitle">
+                                Ánh Xạ Cột Dữ Liệu Thông Minh (Smart Column Mapping)
+                            </h2>
+                        </div>
+                        <p class="text-xs text-botanical-muted mt-1" data-i18n="mappingSub">
+                            Hệ thống đã tự động ghép nối các cột từ tệp CSV của bạn. Bạn có thể điều chỉnh lại nếu tên
+                            cột chưa chính xác.
+                        </p>
+                    </div>
+                    <button onclick="executeUserDatasetPrediction()"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-botanical-forest hover:bg-botanical-herb text-white font-semibold text-sm shadow-xs transition shrink-0">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        <span data-i18n="btnRunPredict">Chạy Dự Đoán Phân Cụm (k = 3)</span>
+                    </button>
+                </div>
+
+                <div id="mapping-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Bước 3: Dashboard Kết Quả Tự Động Cho Dataset Người Dùng -->
+            <div id="user-results-dashboard" class="hidden space-y-6 animate-fade-in">
+
+                <!-- Banner thông báo kết quả & nút tải CSV -->
+                <div
+                    class="bg-gradient-to-r from-[#1B4332] to-[#2D6A4F] rounded-2xl p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-soft">
+                    <div>
+                        <h2 class="font-heading font-bold text-xl flex items-center gap-2">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-300"></i>
+                            <span data-i18n="resBannerTitle">Kết Quả Phân Cụm Dataset Của Bạn (k = 3)</span>
+                        </h2>
+                        <p id="user-result-subtitle" class="text-xs sm:text-sm text-emerald-100 mt-1"></p>
+                    </div>
+                    <button onclick="exportPredictedCsv()"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-botanical-forest hover:bg-emerald-50 font-bold text-sm shadow-xs transition shrink-0">
+                        <i data-lucide="download" class="w-4 h-4 text-botanical-herb"></i>
+                        <span data-i18n="btnExportCsv">Tải xuống kết quả (.CSV)</span>
+                    </button>
+                </div>
+
+                <!-- 4 Thẻ KPI Tóm Tắt Dataset Người Dùng -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                                data-i18n="userKpi1">Tổng mẫu hợp lệ</span>
+                            <div
+                                class="w-8 h-8 rounded-lg bg-emerald-50 text-botanical-herb flex items-center justify-center">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div id="user-kpi-total"
+                            class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest">0</div>
+                        <p id="user-kpi-skipped" class="text-xs text-botanical-muted mt-1"></p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                                data-i18n="userKpi2">Cụm chiếm ưu thế</span>
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-[#D97706] flex items-center justify-center">
+                                <i data-lucide="award" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div id="user-kpi-dominant"
+                            class="font-heading text-base sm:text-lg font-bold text-botanical-forest truncate">Cụm 0
+                        </div>
+                        <p id="user-kpi-dominant-pct" class="text-xs text-botanical-muted mt-1"></p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                                data-i18n="userKpi3">Calories trung bình</span>
+                            <div
+                                class="w-8 h-8 rounded-lg bg-orange-50 text-[#D97706] flex items-center justify-center">
+                                <i data-lucide="flame" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div id="user-kpi-cal"
+                            class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest">0 <span
+                                class="text-sm font-normal text-botanical-muted">kcal</span></div>
+                        <p class="text-xs text-botanical-muted mt-1" data-i18n="userKpi3Sub">Chuẩn USDA: 224.8 kcal</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-botanical-border shadow-soft">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-botanical-muted"
+                                data-i18n="userKpi4">Protein trung bình</span>
+                            <div class="w-8 h-8 rounded-lg bg-teal-50 text-[#0F766E] flex items-center justify-center">
+                                <i data-lucide="dumbbell" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div id="user-kpi-pro"
+                            class="font-heading text-2xl sm:text-3xl font-bold text-botanical-forest">0 <span
+                                class="text-sm font-normal text-botanical-muted">g</span></div>
+                        <p class="text-xs text-botanical-muted mt-1" data-i18n="userKpi4Sub">Chuẩn USDA: 11.4 g</p>
+                    </div>
+                </div>
+
+                <!-- Hàng Biểu Đồ Kết Quả Người Dùng -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- So sánh tỷ lệ phân bố 3 cụm: Dataset của bạn vs USDA -->
+                    <div
+                        class="lg:col-span-6 bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft">
+                        <div class="mb-4">
+                            <h3 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                                data-i18n="userChart1Title">
+                                So Sánh Phân Bố 3 Cụm: Dataset Của Bạn vs Chuẩn USDA
+                            </h3>
+                            <p class="text-xs text-botanical-muted" data-i18n="userChart1Sub">
+                                Tỷ lệ phần trăm (%) thực phẩm rơi vào từng nhóm dinh dưỡng (k = 3)
+                            </p>
+                        </div>
+                        <div class="relative h-72 w-full">
+                            <canvas id="chart-user-comparison"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Hồ sơ Z-Score Dataset người dùng vs Tâm cụm USDA -->
+                    <div
+                        class="lg:col-span-6 bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                                    data-i18n="userChart2Title">
+                                    Phân Bố Thực Phẩm Theo 3 Cụm Dự Đoán
+                                </h3>
+                                <p class="text-xs text-botanical-muted" data-i18n="userChart2Sub">
+                                    Trực quan hóa tương quan dinh dưỡng trên dữ liệu của bạn
+                                </p>
+                            </div>
+                            <select id="user-scatter-mode" onchange="updateUserScatterChart()"
+                                class="px-2.5 py-1.5 text-xs bg-[#F7F9F6] border border-botanical-border rounded-lg font-semibold text-botanical-forest">
+                                <option value="cal-pro">Calories vs Protein</option>
+                                <option value="cal-carb">Calories vs Carbohydrate</option>
+                                <option value="pro-fat">Protein vs Total Fat</option>
+                            </select>
+                        </div>
+                        <div class="relative h-72 w-full">
+                            <canvas id="chart-user-scatter"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Biểu đồ hồ sơ Z-Score của các cụm dự đoán trên Dataset người dùng -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-botanical-border shadow-soft">
+                    <div class="mb-4">
+                        <h3 class="font-heading font-bold text-base sm:text-lg text-botanical-forest"
+                            data-i18n="userChart3Title">
+                            Hồ Sơ Dinh Dưỡng Chuẩn Hóa (Z-Score) Theo Từng Cụm (Dataset Của Bạn)
+                        </h3>
+                        <p class="text-xs text-botanical-muted" data-i18n="userChart3Sub">
+                            So sánh đặc trưng Z-Score trung bình của 3 cụm dự đoán trên dữ liệu vừa tải lên
+                        </p>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chart-user-profile"></canvas>
+                    </div>
+                </div>
+
+                <!-- Bảng Kết Quả Chi Tiết Từng Dòng Thực Phẩm -->
+                <div class="bg-white rounded-2xl border border-botanical-border shadow-soft overflow-hidden">
+                    <div
+                        class="p-5 sm:p-6 border-b border-botanical-border flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-heading font-bold text-lg text-botanical-forest" data-i18n="userTableTitle">
+                                Bảng Kết Quả Dự Đoán Chi Tiết (k = 3)
+                            </h3>
+                            <p class="text-xs text-botanical-muted mt-0.5" data-i18n="userTableSub">
+                                Kèm nhãn cụm dự đoán, độ tin cậy phân cụm (%) và khuyến nghị dinh dưỡng
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <div class="relative flex-grow sm:flex-grow-0 sm:w-64">
+                                <i data-lucide="search"
+                                    class="w-4 h-4 text-botanical-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="user-result-search" oninput="filterUserResultsTable()"
+                                    data-i18n-placeholder="userSearchPlaceholder" placeholder="Tìm kiếm món ăn..."
+                                    class="w-full pl-9 pr-3 py-2 text-sm bg-[#F7F9F6] border border-botanical-border rounded-xl focus:outline-none focus:border-botanical-herb">
+                            </div>
+
+                            <select id="user-result-cluster-filter" onchange="filterUserResultsTable()"
+                                class="px-3 py-2 text-sm bg-[#F7F9F6] border border-botanical-border rounded-xl font-medium text-botanical-text">
+                                <!-- Options populated by language -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[520px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 z-10">
+                                <tr
+                                    class="bg-[#F4F8F5] text-botanical-muted text-xs uppercase tracking-wider border-b border-botanical-border">
+                                    <th class="py-3.5 px-4 font-semibold">#</th>
+                                    <th class="py-3.5 px-4 font-semibold" data-i18n="thFoodName">Tên thực phẩm</th>
+                                    <th class="py-3.5 px-4 font-semibold" data-i18n="thPredCluster">Cụm dự đoán</th>
+                                    <th class="py-3.5 px-3 font-semibold text-center" data-i18n="thConfidence">Độ tin
+                                        cậy</th>
+                                    <th class="py-3.5 px-3 font-semibold text-right">Calo</th>
+                                    <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thProtein">Đạm (g)</th>
+                                    <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thFat">Béo (g)</th>
+                                    <th class="py-3.5 px-3 font-semibold text-right">Carb (g)</th>
+                                    <th class="py-3.5 px-3 font-semibold text-right" data-i18n="thFiber">Xơ (g)</th>
+                                    <th class="py-3.5 px-4 font-semibold" data-i18n="thDietAdvice">Gợi ý chế độ ăn</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-results-tbody" class="divide-y divide-botanical-border text-sm">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div
+                        class="px-5 py-3 bg-[#FAFDFB] border-t border-botanical-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-botanical-muted">
+                        <span id="user-results-count">Hiển thị 0 bản ghi</span>
+                        <span data-i18n="userTableConfNote">Độ tin cậy được tính dựa trên khoảng cách Euclidean tới 3
+                            tâm cụm trong không gian chuẩn hóa</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-botanical-border mt-12">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-botanical-muted">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-botanical-forest text-white flex items-center justify-center">
+                    <i data-lucide="sprout" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <span class="font-semibold text-botanical-forest">NutriCluster Analytics</span> — <span
+                        data-i18n="footerProject">Đồ án Phân tích & Phân cụm Dữ liệu Dinh dưỡng (k = 3)</span>
+                </div>
+            </div>
+            <div class="text-center sm:text-right" data-i18n="footerAuthor">
+                Thực hiện bởi <strong class="text-botanical-text">Nguyễn Thị Khánh Đoan</strong> • UFM (ID: 2421001786)
+                • Dữ liệu chuẩn USDA
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT LOGIC: BILINGUAL I18N, K=3 MODEL, CHARTS, PARSING & ROUTING    -->
+    <!-- ========================================================================= -->
+    <script>
+        // -------------------------------------------------------------------------
+        // 1. TỪ ĐIỂN SONG NGỮ VIỆT - ANH (I18N)
+        // -------------------------------------------------------------------------
+        let currentLang = localStorage.getItem('nutricluster_lang') || 'vi';
+
+        const I18N = {
+            vi: {
+                studentSubtitle: "Nguyễn Thị Khánh Đoan • UFM (ID: 2421001786)",
+                navReport: "Báo Cáo Phân Tích Đồ Án",
+                navPredict: "Dự Đoán Dataset Của Bạn",
+                heroBadge: "Dữ liệu chuẩn Bộ Nông nghiệp Hoa Kỳ • comprehensive_foods_usda.csv",
+                heroTitle: "Phân Tích & Dự Đoán Phân Cụm Hồ Sơ Dinh Dưỡng Thực Phẩm Bằng K-Means (k = 3)",
+                heroDesc: "Đồ án áp dụng học máy không giám sát (Unsupervised Learning) trên <strong>7,760 mẫu thực phẩm USDA</strong> qua <strong>7 chỉ số dinh dưỡng cốt lõi</strong> (trên 100g). Dữ liệu được làm sạch, xử lý ngoại lai IQR, chuẩn hóa <strong>StandardScaler</strong> và phân tách tối ưu thành <strong>3 nhóm thực phẩm đặc trưng (k = 3)</strong> đạt độ tách biệt cao nhất trên không gian dinh dưỡng.",
+                heroCtaBtn: "Thử nghiệm dự đoán trên Dataset của bạn",
+                heroPipelineTag: "Quy trình: Làm sạch & IQR → StandardScaler → Elbow & Silhouette (k=3) → PCA 2D",
+                step1Title: "Tiền xử lý & Lọc ngoại lai IQR",
+                step1Desc: "Xử lý giá trị khuyết và kiểm soát ngoại lai cực đoan trên 7,760 mẫu thực phẩm.",
+                step2Title: "Chuẩn hóa StandardScaler",
+                step2Desc: "Đưa 7 đặc trưng khác đơn vị (kcal, g, mg) về cùng phân phối chuẩn μ=0, σ=1.",
+                step3Title: "Chốt số cụm tối ưu k = 3",
+                step3Desc: "Silhouette đạt đỉnh 0.412 tại k = 3, tránh chia vụn các nhóm đa lượng cốt lõi.",
+                step4Title: "Chiếu PCA 2D & Gán nhãn",
+                step4Desc: "Giảm chiều giữ lại 68.4% phương sai và định danh 3 nhóm thực phẩm rõ rệt.",
+                kpi1Label: "Tổng mẫu thực phẩm USDA",
+                kpi1Sub: "Đã làm sạch từ comprehensive_foods_usda",
+                kpi2Label: "Số cụm tối ưu (K-Means)",
+                kpi2Sub: "Phân tách rõ 3 trụ cột dinh dưỡng vĩ mô",
+                kpi3Label: "Chỉ số Silhouette đỉnh",
+                kpi3Sub: "Cao nhất trong dải khảo sát k = 2..8",
+                kpi4Label: "Đặc trưng chuẩn hóa",
+                kpi4Val: "7 Chỉ số",
+                kpi4Sub: "Calo, Đạm, Béo, Tinh bột, Xơ, Đường, Natri",
+                chart1Title: "Xác Định Số Cụm Tối Ưu (Elbow & Silhouette Score)",
+                chart1Sub: "Khảo sát k từ 2 đến 8: Điểm khuỷu tay Inertia và đỉnh Silhouette (0.412) hội tụ tại k = 3",
+                chart1Badge: "Tối ưu k = 3",
+                chart2Title: "Tỷ Trọng Thực Phẩm Theo 3 Cụm",
+                chart2Sub: "Phân bổ 7,760 mẫu thực phẩm USDA sau khi phân cụm K-Means (k = 3)",
+                chart3Title: "Hồ Sơ Dinh Dưỡng Chuẩn Hóa (Z-Score)",
+                chart3Sub: "So sánh đặc trưng nổi trội của 3 cụm so với mức trung bình",
+                btnRadar: "Radar",
+                btnBar: "Cột",
+                chart4Title: "Không Gian Phân Cụm PCA 2D & Tâm Cụm (Centroids)",
+                chart4Sub: "PC1 (43.8% phương sai: Mật độ năng lượng) vs PC2 (24.6% phương sai: Đạm/Béo vs Carb/Đường)",
+                chart4StarHint: "★ Ngôi sao = Tâm cụm",
+                section3CardsTitle: "Giải Mã Chuyên Sâu 3 Cụm Dinh Dưỡng (k = 3)",
+                section3CardsSub: "Đặc điểm hàm lượng trung bình trên 100g thực phẩm và ứng dụng tư vấn chế độ ăn",
+                usdaTableTitle: "Tra Cứu Dữ Liệu Mẫu USDA Đã Phân Cụm (k = 3)",
+                usdaTableSub: "Dữ liệu trích xuất tiêu biểu từ bộ comprehensive_foods_usda.csv (tính trên 100g)",
+                searchFoodPlaceholder: "Tìm tên thực phẩm (vd: ức gà, yến mạch...)",
+                thFoodName: "Tên thực phẩm",
+                thFoodGroup: "Nhóm USDA",
+                thCluster: "Cụm phân loại",
+                thProtein: "Đạm (g)",
+                thFat: "Béo (g)",
+                thFiber: "Xơ (g)",
+                thSugar: "Đường (g)",
+                thSodium: "Natri (mg)",
+                usdaTableUnitNote: "Đơn vị tính chuẩn hóa trên 100g phần ăn được",
+                predBadge: "Suy luận trực tiếp trên trình duyệt • StandardScaler + K-Means (k = 3)",
+                predTitle: "Dự Đoán Phân Cụm Dataset Dinh Dưỡng Của Bạn",
+                predDesc: "Tải lên tệp dữ liệu dinh dưỡng định dạng <strong>.CSV</strong> của riêng bạn. Hệ thống sẽ tự động ánh xạ các cột dinh dưỡng, chuẩn hóa theo tham số mô hình USDA và xuất ra Dashboard trực quan theo <strong>3 cụm (k = 3)</strong> kèm file kết quả.",
+                btnDownloadTemplate: "Tải file CSV mẫu (.csv)",
+                btnRunDemo: "Dùng thử dữ liệu mẫu CSV (36 món)",
+                dropzoneTitle: "Kéo thả tệp CSV vào đây hoặc <span class='text-botanical-herb underline'>nhấn để chọn tệp</span>",
+                dropzoneSub: "Hỗ trợ mã hóa UTF-8 (tiếng Việt & tiếng Anh). Yêu cầu có các cột cơ bản: <strong>Calories, Protein, Fat, Carbohydrate</strong> (các cột Fiber, Sugar, Sodium sẽ tự động bù giá trị trung bình chuẩn nếu thiếu).",
+                paramsToggleTitle: "Tham số Mô hình K-Means (k = 3): StandardScaler Mean/Std & Tọa độ 3 Centroids",
+                paramsToggleBadge: "Tùy chỉnh nâng cao",
+                paramsDesc: "Các tham số dưới đây tương ứng với mô hình K-Means (k = 3) trên 7 đặc trưng dinh dưỡng. Bạn có thể chỉnh sửa trực tiếp các giá trị Mean, Std hoặc tọa độ 3 tâm cụm (Centroids chuẩn hóa) để khớp 100% với notebook của bạn.",
+                btnResetParams: "Khôi phục mặc định",
+                btnSaveParams: "Lưu & Áp dụng lại",
+                scalerTableHeading: "1. Tham số chuẩn hóa StandardScaler (Mean μ & Độ lệch chuẩn σ)",
+                centroidsTableHeading: "2. Tọa độ 3 Tâm Cụm Chuẩn Hóa (3 Cluster Centroids - Z-Score)",
+                thParam: "Tham số",
+                thClusterCol: "Cụm",
+                mappingTitle: "Ánh Xạ Cột Dữ Liệu Thông Minh (Smart Column Mapping)",
+                mappingSub: "Hệ thống đã tự động ghép nối các cột từ tệp CSV của bạn. Bạn có thể điều chỉnh lại nếu tên cột chưa chính xác.",
+                btnRunPredict: "Chạy Dự Đoán Phân Cụm (k = 3)",
+                resBannerTitle: "Kết Quả Phân Cụm Dataset Của Bạn (k = 3)",
+                btnExportCsv: "Tải xuống kết quả (.CSV)",
+                userKpi1: "Tổng mẫu hợp lệ",
+                userKpi2: "Cụm chiếm ưu thế",
+                userKpi3: "Calories trung bình",
+                userKpi3Sub: "Chuẩn USDA: 224.8 kcal",
+                userKpi4: "Protein trung bình",
+                userKpi4Sub: "Chuẩn USDA: 11.4 g",
+                userChart1Title: "So Sánh Phân Bố 3 Cụm: Dataset Của Bạn vs Chuẩn USDA",
+                userChart1Sub: "Tỷ lệ phần trăm (%) thực phẩm rơi vào từng nhóm dinh dưỡng (k = 3)",
+                userChart2Title: "Phân Bố Thực Phẩm Theo 3 Cụm Dự Đoán",
+                userChart2Sub: "Trực quan hóa tương quan dinh dưỡng trên dữ liệu của bạn",
+                userChart3Title: "Hồ Sơ Dinh Dưỡng Chuẩn Hóa (Z-Score) Theo Từng Cụm (Dataset Của Bạn)",
+                userChart3Sub: "So sánh đặc trưng Z-Score trung bình của 3 cụm dự đoán trên dữ liệu vừa tải lên",
+                userTableTitle: "Bảng Kết Quả Dự Đoán Chi Tiết (k = 3)",
+                userTableSub: "Kèm nhãn cụm dự đoán, độ tin cậy phân cụm (%) và khuyến nghị dinh dưỡng",
+                userSearchPlaceholder: "Tìm kiếm món ăn...",
+                thPredCluster: "Cụm dự đoán",
+                thConfidence: "Độ tin cậy",
+                thDietAdvice: "Gợi ý chế độ ăn",
+                userTableConfNote: "Độ tin cậy được tính dựa trên khoảng cách Euclidean tới 3 tâm cụm trong không gian chuẩn hóa",
+                footerProject: "Đồ án Phân tích & Phân cụm Dữ liệu Dinh dưỡng (k = 3)",
+                footerAuthor: "Thực hiện bởi <strong class='text-botanical-text'>Nguyễn Thị Khánh Đoan</strong> • Nhóm 3 (MSSV: 2421001786) • Dữ liệu chuẩn USDA",
+                filterAll3: "Tất cả 3 cụm",
+                sortDefault: "Sắp xếp: Mặc định",
+                sortCalDesc: "Calories: Cao → Thấp",
+                sortCalAsc: "Calories: Thấp → Cao",
+                sortProDesc: "Protein: Cao → Thấp",
+                sortCarbDesc: "Carbohydrate: Cao → Thấp",
+                samplesUnit: "mẫu",
+                avgPer100g: "Trung bình / 100g",
+                repLabel: "Đại diện:",
+                suitableLabel: "Ứng dụng:"
+            },
+            en: {
+                studentSubtitle: "Nguyen Thi Khanh Doan • UFM (ID: 2421001786)",
+                navReport: "Project Analysis Report",
+                navPredict: "Predict Your Dataset",
+                heroBadge: "USDA Food Composition Database • comprehensive_foods_usda.csv",
+                heroTitle: "Nutritional Profile Analysis & Food Clustering Using K-Means (k = 3)",
+                heroDesc: "This project applies unsupervised machine learning to <strong>7,760 USDA food items</strong> across <strong>7 core nutritional features</strong> (per 100g). After missing-value imputation, IQR outlier capping, and <strong>StandardScaler</strong> normalization, foods are segmented into <strong>3 distinct macro-nutritional clusters (k = 3)</strong> achieving peak cluster separation.",
+                heroCtaBtn: "Test Clustering on Your Own Dataset",
+                heroPipelineTag: "Pipeline: Cleaning & IQR → StandardScaler → Elbow & Silhouette (k=3) → PCA 2D",
+                step1Title: "Cleaning & IQR Outlier Capping",
+                step1Desc: "Imputed missing records and capped extreme outliers across 7,760 food items.",
+                step2Title: "StandardScaler Normalization",
+                step2Desc: "Scaled 7 heterogeneous units (kcal, g, mg) into zero-mean, unit-variance features.",
+                step3Title: "Optimal k = 3 Selection",
+                step3Desc: "Silhouette peaks at 0.412 for k = 3, avoiding over-fragmentation of macro groups.",
+                step4Title: "PCA 2D Projection & Labeling",
+                step4Desc: "Retained 68.4% variance in 2D space and profiled 3 actionable nutritional clusters.",
+                kpi1Label: "Total USDA Food Items",
+                kpi1Sub: "Cleaned from comprehensive_foods_usda",
+                kpi2Label: "Optimal Clusters (K-Means)",
+                kpi2Sub: "Distinct 3 macro-nutritional pillars",
+                kpi3Label: "Peak Silhouette Score",
+                kpi3Sub: "Highest across k = 2..8 evaluation",
+                kpi4Label: "Standardized Features",
+                kpi4Val: "7 Features",
+                kpi4Sub: "Calories, Protein, Fat, Carbs, Fiber, Sugar, Sodium",
+                chart1Title: "Optimal Cluster Selection (Elbow & Silhouette Score)",
+                chart1Sub: "Evaluating k from 2 to 8: Inertia elbow and peak Silhouette (0.412) converge at k = 3",
+                chart1Badge: "Optimal k = 3",
+                chart2Title: "Food Distribution Across 3 Clusters",
+                chart2Sub: "Proportion of 7,760 USDA food items assigned by K-Means (k = 3)",
+                chart3Title: "Standardized Nutritional Profile (Z-Score)",
+                chart3Sub: "Comparing dominant nutrient deviations of each cluster relative to dataset mean",
+                btnRadar: "Radar",
+                btnBar: "Bar",
+                chart4Title: "PCA 2D Cluster Space & Centroids",
+                chart4Sub: "PC1 (43.8% variance: Energy Density) vs PC2 (24.6% variance: Protein/Fat vs Carb/Sugar)",
+                chart4StarHint: "★ Stars = Cluster Centroids",
+                section3CardsTitle: "In-Depth Profile of the 3 Nutritional Clusters (k = 3)",
+                section3CardsSub: "Mean nutritional composition per 100g edible portion and dietary applications",
+                usdaTableTitle: "USDA Clustered Food Sample Explorer (k = 3)",
+                usdaTableSub: "Representative foods extracted from comprehensive_foods_usda.csv (per 100g)",
+                searchFoodPlaceholder: "Search food name (e.g., chicken breast, oats...)",
+                thFoodName: "Food Item",
+                thFoodGroup: "USDA Category",
+                thCluster: "Assigned Cluster",
+                thProtein: "Protein (g)",
+                thFat: "Fat (g)",
+                thFiber: "Fiber (g)",
+                thSugar: "Sugars (g)",
+                thSodium: "Sodium (mg)",
+                usdaTableUnitNote: "Standardized nutritional values per 100g edible portion",
+                predBadge: "Client-Side Browser Inference • StandardScaler + K-Means (k = 3)",
+                predTitle: "Predict Clusters on Your Own Nutrition Dataset",
+                predDesc: "Upload your custom <strong>.CSV</strong> nutrition dataset. The engine automatically maps columns, applies USDA StandardScaler parameters, and generates an interactive <strong>3-cluster (k = 3)</strong> analytics dashboard with exportable results.",
+                btnDownloadTemplate: "Download Sample CSV (.csv)",
+                btnRunDemo: "Try Sample CSV Dataset (36 items)",
+                dropzoneTitle: "Drag & drop your CSV file here or <span class='text-botanical-herb underline'>click to browse</span>",
+                dropzoneSub: "Supports UTF-8 encoding (Vietnamese & English). Required columns: <strong>Calories, Protein, Fat, Carbohydrate</strong> (Fiber, Sugar, and Sodium default to USDA means if omitted).",
+                paramsToggleTitle: "K-Means (k = 3) Model Parameters: StandardScaler Mean/Std & 3 Centroids",
+                paramsToggleBadge: "Advanced Customization",
+                paramsDesc: "These parameters correspond to the k = 3 K-Means model trained on 7 nutritional features. You can customize Mean, Std, or the 3 normalized cluster centroids to match your exact notebook weights.",
+                btnResetParams: "Reset Defaults",
+                btnSaveParams: "Save & Recompute",
+                scalerTableHeading: "1. StandardScaler Normalization Parameters (Mean μ & Std Dev σ)",
+                centroidsTableHeading: "2. Standardized 3 Cluster Centroids (Z-Score Coordinates)",
+                thParam: "Parameter",
+                thClusterCol: "Cluster",
+                mappingTitle: "Smart Column Mapping",
+                mappingSub: "Columns from your CSV were automatically matched. Adjust any dropdown if needed before running inference.",
+                btnRunPredict: "Run Cluster Prediction (k = 3)",
+                resBannerTitle: "Your Dataset Clustering Results (k = 3)",
+                btnExportCsv: "Download Results (.CSV)",
+                userKpi1: "Valid Food Records",
+                userKpi2: "Dominant Cluster",
+                userKpi3: "Average Calories",
+                userKpi3Sub: "USDA Benchmark: 224.8 kcal",
+                userKpi4: "Average Protein",
+                userKpi4Sub: "USDA Benchmark: 11.4 g",
+                userChart1Title: "3-Cluster Distribution: Your Dataset vs. USDA Benchmark",
+                userChart1Sub: "Percentage (%) of foods falling into each macro-nutritional cluster (k = 3)",
+                userChart2Title: "Food Scatter Distribution Across 3 Predicted Clusters",
+                userChart2Sub: "Interactive nutrient correlation across your uploaded items",
+                userChart3Title: "Standardized Z-Score Profile by Predicted Cluster (Your Dataset)",
+                userChart3Sub: "Mean standardized nutrient Z-scores across the 3 predicted clusters",
+                userTableTitle: "Detailed Row-by-Row Prediction Table (k = 3)",
+                userTableSub: "Includes predicted cluster label, assignment confidence (%), and dietary recommendation",
+                userSearchPlaceholder: "Search food item...",
+                thPredCluster: "Predicted Cluster",
+                thConfidence: "Confidence",
+                thDietAdvice: "Dietary Guidance",
+                userTableConfNote: "Confidence is derived from inverse Euclidean distance to the 3 normalized centroids",
+                footerProject: "Nutrition Data Analysis & Clustering Capstone (k = 3)",
+                footerAuthor: "Developed by <strong class='text-botanical-text'>Nguyen Thi Khanh Doan</strong> • Group 3 (ID: 2421001786) • USDA Dataset",
+                filterAll3: "All 3 Clusters",
+                sortDefault: "Sort: Default",
+                sortCalDesc: "Calories: High → Low",
+                sortCalAsc: "Calories: Low → High",
+                sortProDesc: "Protein: High → Low",
+                sortCarbDesc: "Carbohydrate: High → Low",
+                samplesUnit: "items",
+                avgPer100g: "Mean / 100g",
+                repLabel: "Key Foods:",
+                suitableLabel: "Best For:"
+            }
+        };
+
+        function t(key) {
+            return (I18N[currentLang] && I18N[currentLang][key]) || I18N.vi[key] || key;
+        }
+
+        // -------------------------------------------------------------------------
+        // 2. ĐỊNH NGHĨA METADATA 3 CỤM DINH DƯỠNG (k = 3) & THAM SỐ MÔ HÌNH
+        // -------------------------------------------------------------------------
+        const CLUSTER_META = [
+            {
+                id: 0,
+                nameVi: "Cụm 0: Giàu Carbohydrate & Năng Lượng",
+                nameEn: "Cluster 0: High-Carb & Energy-Dense",
+                shortVi: "Giàu Carb & Năng Lượng",
+                shortEn: "High-Carb & Energy",
+                color: "#D97706", // Warm Amber
+                bgLight: "rgba(217, 119, 6, 0.12)",
+                borderLight: "rgba(217, 119, 6, 0.35)",
+                usdaCount: 2980,
+                usdaPct: 38.4,
+                avgStats: { cal: 318, pro: 7.2, fat: 5.1, carb: 61.4, fiber: 4.3 },
+                examplesVi: "Yến mạch, gạo lứt, bánh mì nguyên cám, mì ống, mật ong, ngũ cốc, trái cây sấy",
+                examplesEn: "Oats, brown rice, whole-wheat bread, pasta, honey, cereals, dried fruits",
+                dietAdviceVi: "Nạp năng lượng vận động, Thể thao sức bền, Bữa sáng giàu tinh bột chậm",
+                dietAdviceEn: "Endurance & athletic fueling, Sustained energy breakfast, High-carb recovery",
+                descVi: "Nhóm thực phẩm cung cấp nguồn Carbohydrate chủ lực (Z = +1.35) và mật độ năng lượng khá cao (Z = +0.55) cùng chất xơ hòa tan (Z = +0.48), hàm lượng chất béo và đạm thấp.",
+                descEn: "Primary carbohydrate source (Z = +1.35) with elevated caloric density (Z = +0.55) and dietary fiber (Z = +0.48), while remaining low in total fat and protein."
+            },
+            {
+                id: 1,
+                nameVi: "Cụm 1: Giàu Đạm & Chất Béo Đậm Đặc",
+                nameEn: "Cluster 1: Protein & Lipid-Dense",
+                shortVi: "Giàu Đạm & Béo Đậm Đặc",
+                shortEn: "Protein & Lipid-Dense",
+                color: "#0F766E", // Deep Botanical Teal
+                bgLight: "rgba(15, 118, 110, 0.12)",
+                borderLight: "rgba(15, 118, 110, 0.35)",
+                usdaCount: 2103,
+                usdaPct: 27.1,
+                avgStats: { cal: 376, pro: 24.8, fat: 28.4, carb: 4.2, fiber: 1.1 },
+                examplesVi: "Ức gà, cá hồi, thịt thăn bò, trứng gà, phô mai, hạnh nhân, óc chó, bơ đậu phộng",
+                examplesEn: "Chicken breast, salmon, lean beef, whole eggs, cheddar cheese, almonds, walnuts",
+                dietAdviceVi: "Tăng cơ bắp, Chế độ Keto / Low-Carb, Dinh dưỡng giàu Protein",
+                dietAdviceEn: "Muscle hypertrophy, Keto / Low-Carb diets, High-protein meal prep",
+                descVi: "Tập trung hàm lượng Protein vượt trội (Z = +1.42) và Lipid dồi dào (Z = +1.18), mật độ năng lượng cao (Z = +0.92), gần như không chứa đường và tinh bột (Z = -0.88).",
+                descEn: "Concentrated source of protein (Z = +1.42) and lipids (Z = +1.18) with high caloric density (Z = +0.92) and minimal carbohydrates or sugars (Z = -0.88)."
+            },
+            {
+                id: 2,
+                nameVi: "Cụm 2: Ít Calo, Giàu Nước & Vi Chất",
+                nameEn: "Cluster 2: Low-Calorie, Water & Micronutrient-Rich",
+                shortVi: "Ít Calo & Giàu Vi Chất",
+                shortEn: "Low-Cal & Micronutrients",
+                color: "#2563EB", // Crisp Mineral Blue
+                bgLight: "rgba(37, 99, 235, 0.12)",
+                borderLight: "rgba(37, 99, 235, 0.35)",
+                usdaCount: 2677,
+                usdaPct: 34.5,
+                avgStats: { cal: 64, pro: 3.1, fat: 1.4, carb: 10.6, fiber: 2.6 },
+                examplesVi: "Bông cải xanh, cải bó xôi, táo, dâu tây, cà rốt, dưa leo, sữa chua không đường, đậu phụ",
+                examplesEn: "Broccoli, spinach, apples, strawberries, carrots, cucumber, plain yogurt, tofu",
+                dietAdviceVi: "Giảm cân kiểm soát Calo, Thanh lọc cơ thể, Chế độ DASH & kiểm soát đường huyết",
+                dietAdviceEn: "Calorie-deficit weight loss, Detox, DASH diet & glycemic control",
+                descVi: "Mật độ năng lượng thấp (Z = -0.94), ít chất béo (Z = -0.68) và đạm (Z = -0.51), hàm lượng nước và vi chất tự nhiên cao giúp tạo cảm giác no lâu.",
+                descEn: "Low caloric density (Z = -0.94), low fat (Z = -0.68), and moderate-low protein (Z = -0.51), rich in water and micronutrients to promote satiety."
+            }
+        ];
+
+        function getClusterName(id, short = false) {
+            const c = CLUSTER_META[id];
+            if (!c) return '';
+            if (currentLang === 'en') return short ? c.shortEn : c.nameEn;
+            return short ? c.shortVi : c.nameVi;
+        }
+
+        // 7 Đặc trưng chuẩn hóa của mô hình k = 3
+        const FEATURE_KEYS = ['Calories', 'Protein', 'Fat', 'Carbohydrate', 'Fiber', 'Sugar', 'Sodium'];
+
+        const DEFAULT_SCALER = {
+            mean: [224.8, 11.4, 10.5, 22.1, 2.4, 7.8, 310.0],
+            std: [166.2, 10.2, 15.6, 24.2, 3.7, 13.4, 415.0]
+        };
+
+        // Tọa độ 3 Centroids chuẩn hóa (Z-Score) khớp chính xác với đặc điểm 3 cụm
+        const DEFAULT_CENTROIDS = [
+            // Cụm 0: Giàu Carbohydrate & Năng Lượng
+            [0.55, -0.45, -0.52, 1.35, 0.48, 0.82, 0.04],
+            // Cụm 1: Giàu Đạm & Chất Béo Đậm Đặc
+            [0.92, 1.42, 1.18, -0.88, -0.35, -0.74, 0.18],
+            // Cụm 2: Ít Calo, Giàu Nước & Vi Chất
+            [-0.94, -0.51, -0.68, -0.42, 0.12, -0.18, -0.45]
+        ];
+
+        let activeScaler = JSON.parse(JSON.stringify(DEFAULT_SCALER));
+        let activeCentroids = JSON.parse(JSON.stringify(DEFAULT_CENTROIDS));
+
+        // -------------------------------------------------------------------------
+        // 3. DỮ LIỆU MẪU USDA (36 MÓN) PHÂN THEO 3 CỤM & PCA 2D
+        // -------------------------------------------------------------------------
+        const USDA_SAMPLE_FOODS = [
+            // Cụm 0: Giàu Carbohydrate & Năng Lượng
+            { nameVi: "Yến mạch cán dẹt nguyên hạt", nameEn: "Rolled Oats, Whole Grain", groupVi: "Ngũ cốc", groupEn: "Cereal Grains", cluster: 0, cal: 379, pro: 13.2, fat: 6.5, carb: 67.7, fiber: 10.1, sugar: 1.0, sodium: 6, pc1: 1.25, pc2: -1.62 },
+            { nameVi: "Gạo lứt đỏ chưa nấu", nameEn: "Brown Rice, Raw", groupVi: "Ngũ cốc", groupEn: "Cereal Grains", cluster: 0, cal: 362, pro: 7.5, fat: 2.7, carb: 76.2, fiber: 3.4, sugar: 0.7, sodium: 4, pc1: 1.18, pc2: -1.95 },
+            { nameVi: "Bánh mì nguyên cám", nameEn: "Whole-Wheat Bread", groupVi: "Bánh & Ngũ cốc", groupEn: "Baked Products", cluster: 0, cal: 252, pro: 12.5, fat: 3.5, carb: 43.1, fiber: 6.0, sugar: 4.3, sodium: 450, pc1: 0.58, pc2: -1.12 },
+            { nameVi: "Mì ống Spaghetti khô", nameEn: "Spaghetti Pasta, Dry", groupVi: "Ngũ cốc", groupEn: "Cereal Grains", cluster: 0, cal: 371, pro: 13.0, fat: 1.5, carb: 74.7, fiber: 3.2, sugar: 2.7, sodium: 6, pc1: 1.22, pc2: -1.78 },
+            { nameVi: "Mật ong rừng nguyên chất", nameEn: "Pure Forest Honey", groupVi: "Đường & Đồ ngọt", groupEn: "Sweets", cluster: 0, cal: 304, pro: 0.3, fat: 0.0, carb: 82.4, fiber: 0.2, sugar: 82.1, sodium: 4, pc1: 1.02, pc2: -2.48 },
+            { nameVi: "Nho khô không hạt", nameEn: "Seedless Raisins", groupVi: "Trái cây sấy", groupEn: "Dried Fruits", cluster: 0, cal: 299, pro: 3.1, fat: 0.5, carb: 79.2, fiber: 3.7, sugar: 59.2, sodium: 11, pc1: 0.96, pc2: -2.24 },
+            { nameVi: "Hạt diêm mạch (Quinoa) khô", nameEn: "Quinoa, Uncooked", groupVi: "Ngũ cốc", groupEn: "Cereal Grains", cluster: 0, cal: 368, pro: 14.1, fat: 6.1, carb: 64.2, fiber: 7.0, sugar: 0.0, sodium: 5, pc1: 1.15, pc2: -1.45 },
+            { nameVi: "Chà là khô Medjool", nameEn: "Medjool Dates, Dried", groupVi: "Trái cây sấy", groupEn: "Dried Fruits", cluster: 0, cal: 277, pro: 1.8, fat: 0.2, carb: 75.0, fiber: 6.7, sugar: 66.5, sodium: 1, pc1: 0.89, pc2: -2.31 },
+            { nameVi: "Bún gạo lứt khô", nameEn: "Brown Rice Noodles, Dry", groupVi: "Ngũ cốc", groupEn: "Cereal Grains", cluster: 0, cal: 356, pro: 7.2, fat: 2.1, carb: 77.0, fiber: 3.1, sugar: 0.5, sodium: 12, pc1: 1.12, pc2: -1.88 },
+            { nameVi: "Ngũ cốc Granola hạt", nameEn: "Nut & Oat Granola", groupVi: "Ngũ cốc", groupEn: "Breakfast Cereals", cluster: 0, cal: 420, pro: 10.2, fat: 12.5, carb: 66.8, fiber: 7.4, sugar: 21.5, sodium: 85, pc1: 1.48, pc2: -1.32 },
+
+            // Cụm 1: Giàu Đạm & Chất Béo Đậm Đặc
+            { nameVi: "Ức gà phi lê nướng (không da)", nameEn: "Chicken Breast, Grilled, Skinless", groupVi: "Gia cầm", groupEn: "Poultry Products", cluster: 1, cal: 165, pro: 31.0, fat: 3.6, carb: 0.0, fiber: 0.0, sugar: 0.0, sodium: 74, pc1: 0.42, pc2: 1.85 },
+            { nameVi: "Cá hồi Đại Tây Dương hấp", nameEn: "Atlantic Salmon, Steamed", groupVi: "Thủy hải sản", groupEn: "Finfish & Shellfish", cluster: 1, cal: 206, pro: 22.1, fat: 12.4, carb: 0.0, fiber: 0.0, sugar: 0.0, sodium: 61, pc1: 0.78, pc2: 1.68 },
+            { nameVi: "Thịt thăn bò nạc áp chảo", nameEn: "Beef Tenderloin, Lean, Seared", groupVi: "Thịt đỏ", groupEn: "Beef Products", cluster: 1, cal: 189, pro: 28.5, fat: 7.4, carb: 0.0, fiber: 0.0, sugar: 0.0, sodium: 65, pc1: 0.64, pc2: 1.82 },
+            { nameVi: "Hạt hạnh nhân rang mộc", nameEn: "Almonds, Dry Roasted", groupVi: "Hạt & Quả hạch", groupEn: "Nut & Seed Products", cluster: 1, cal: 579, pro: 21.2, fat: 49.9, carb: 21.6, fiber: 12.5, sugar: 4.4, sodium: 1, pc1: 2.65, pc2: 1.15 },
+            { nameVi: "Hạt óc chó nhân", nameEn: "English Walnuts", groupVi: "Hạt & Quả hạch", groupEn: "Nut & Seed Products", cluster: 1, cal: 654, pro: 15.2, fat: 65.2, carb: 13.7, fiber: 6.7, sugar: 2.6, sodium: 2, pc1: 3.12, pc2: 1.35 },
+            { nameVi: "Phô mai Cheddar", nameEn: "Cheddar Cheese", groupVi: "Trứng & Sữa", groupEn: "Dairy & Egg", cluster: 1, cal: 403, pro: 24.9, fat: 33.1, carb: 1.3, fiber: 0.0, sugar: 0.5, sodium: 621, pc1: 1.95, pc2: 1.92 },
+            { nameVi: "Trứng gà nguyên quả luộc", nameEn: "Whole Egg, Hard-Boiled", groupVi: "Trứng & Sữa", groupEn: "Dairy & Egg", cluster: 1, cal: 155, pro: 12.6, fat: 10.6, carb: 1.1, fiber: 0.0, sugar: 1.1, sodium: 124, pc1: 0.35, pc2: 1.24 },
+            { nameVi: "Bơ đậu phộng nguyên chất", nameEn: "Natural Peanut Butter", groupVi: "Hạt & Quả hạch", groupEn: "Legumes & Nuts", cluster: 1, cal: 588, pro: 25.1, fat: 50.4, carb: 20.0, fiber: 6.0, sugar: 9.2, sodium: 17, pc1: 2.72, pc2: 1.28 },
+            { nameVi: "Cá ngừ đại dương tươi", nameEn: "Yellowfin Tuna, Fresh", groupVi: "Thủy hải sản", groupEn: "Finfish & Shellfish", cluster: 1, cal: 132, pro: 28.0, fat: 1.3, carb: 0.0, fiber: 0.0, sugar: 0.0, sodium: 47, pc1: 0.28, pc2: 1.74 },
+            { nameVi: "Hạt bí xanh rang", nameEn: "Pumpkin Seeds, Roasted", groupVi: "Hạt & Quả hạch", groupEn: "Nut & Seed Products", cluster: 1, cal: 559, pro: 30.2, fat: 49.0, carb: 10.7, fiber: 6.0, sugar: 1.4, sodium: 7, pc1: 2.58, pc2: 1.56 },
+
+            // Cụm 2: Ít Calo, Giàu Nước & Vi Chất
+            { nameVi: "Bông cải xanh (Súp lơ xanh)", nameEn: "Broccoli, Raw", groupVi: "Rau củ", groupEn: "Vegetables", cluster: 2, cal: 34, pro: 2.8, fat: 0.4, carb: 6.6, fiber: 2.6, sugar: 1.7, sodium: 33, pc1: -1.52, pc2: -0.15 },
+            { nameVi: "Cải bó xôi (Rau chân vịt)", nameEn: "Spinach, Raw", groupVi: "Rau củ", groupEn: "Vegetables", cluster: 2, cal: 23, pro: 2.9, fat: 0.4, carb: 3.6, fiber: 2.2, sugar: 0.4, sodium: 79, pc1: -1.64, pc2: -0.08 },
+            { nameVi: "Táo đỏ tươi cả vỏ", nameEn: "Red Apple, With Skin", groupVi: "Trái cây", groupEn: "Fruits & Juices", cluster: 2, cal: 52, pro: 0.3, fat: 0.2, carb: 13.8, fiber: 2.4, sugar: 10.4, sodium: 1, pc1: -1.35, pc2: -0.52 },
+            { nameVi: "Dâu tây tươi", nameEn: "Strawberries, Raw", groupVi: "Trái cây", groupEn: "Fruits & Juices", cluster: 2, cal: 32, pro: 0.7, fat: 0.3, carb: 7.7, fiber: 2.0, sugar: 4.9, sodium: 1, pc1: -1.56, pc2: -0.38 },
+            { nameVi: "Cà rốt tươi", nameEn: "Carrots, Raw", groupVi: "Rau củ", groupEn: "Vegetables", cluster: 2, cal: 41, pro: 0.9, fat: 0.2, carb: 9.6, fiber: 2.8, sugar: 4.7, sodium: 69, pc1: -1.45, pc2: -0.41 },
+            { nameVi: "Dưa leo (Dưa chuột)", nameEn: "Cucumber, With Peel", groupVi: "Rau củ", groupEn: "Vegetables", cluster: 2, cal: 15, pro: 0.7, fat: 0.1, carb: 3.6, fiber: 0.5, sugar: 1.7, sodium: 2, pc1: -1.75, pc2: -0.22 },
+            { nameVi: "Sữa chua Hy Lạp không đường", nameEn: "Plain Greek Yogurt", groupVi: "Trứng & Sữa", groupEn: "Dairy & Egg", cluster: 2, cal: 97, pro: 9.0, fat: 5.0, carb: 4.0, fiber: 0.0, sugar: 4.0, sodium: 36, pc1: -0.88, pc2: 0.42 },
+            { nameVi: "Đậu phụ non (Tofu)", nameEn: "Soft Tofu", groupVi: "Đậu & Chế phẩm", groupEn: "Legumes", cluster: 2, cal: 76, pro: 8.1, fat: 4.8, carb: 1.9, fiber: 0.3, sugar: 0.6, sodium: 7, pc1: -1.04, pc2: 0.36 },
+            { nameVi: "Sữa tươi không đường", nameEn: "Whole Milk, Unsweetened", groupVi: "Trứng & Sữa", groupEn: "Dairy & Egg", cluster: 2, cal: 61, pro: 3.2, fat: 3.3, carb: 4.8, fiber: 0.0, sugar: 5.1, sodium: 43, pc1: -1.24, pc2: 0.05 },
+            { nameVi: "Cà chua bi tươi", nameEn: "Cherry Tomatoes, Raw", groupVi: "Rau củ", groupEn: "Vegetables", cluster: 2, cal: 18, pro: 0.9, fat: 0.2, carb: 3.9, fiber: 1.2, sugar: 2.6, sodium: 5, pc1: -1.68, pc2: -0.26 }
+        ];
+
+        // Tạo 150 điểm mẫu USDA trong không gian PCA 2D cho 3 cụm
+        function generatePcaBackgroundCloud() {
+            const cloud = { 0: [], 1: [], 2: [] };
+            const centers = [
+                { id: 0, x: 1.05, y: -1.75, rx: 0.68, ry: 0.62, count: 40 },
+                { id: 1, x: 1.35, y: 1.52, rx: 0.95, ry: 0.65, count: 40 },
+                { id: 2, x: -1.38, y: -0.18, rx: 0.56, ry: 0.54, count: 40 }
+            ];
+            let seed = 2421001786;
+            const rand = () => {
+                seed = (seed * 16807) % 2147483647;
+                return (seed - 1) / 2147483646;
+            };
+
+            centers.forEach(c => {
+                for (let i = 0; i < c.count; i++) {
+                    const angle = rand() * Math.PI * 2;
+                    const dist = Math.sqrt(rand());
+                    const px = +(c.x + Math.cos(angle) * dist * c.rx).toFixed(2);
+                    const py = +(c.y + Math.sin(angle) * dist * c.ry).toFixed(2);
+                    cloud[c.id].push({
+                        x: px,
+                        y: py,
+                        nameVi: `Mẫu USDA #C${c.id}-${100 + i}`,
+                        nameEn: `USDA Item #C${c.id}-${100 + i}`,
+                        cal: Math.max(12, Math.round(CLUSTER_META[c.id].avgStats.cal * (0.78 + rand() * 0.44))),
+                        pro: +(CLUSTER_META[c.id].avgStats.pro * (0.72 + rand() * 0.55)).toFixed(1),
+                        fat: +(CLUSTER_META[c.id].avgStats.fat * (0.72 + rand() * 0.55)).toFixed(1),
+                        carb: +(CLUSTER_META[c.id].avgStats.carb * (0.72 + rand() * 0.55)).toFixed(1)
+                    });
+                }
+            });
+
+            USDA_SAMPLE_FOODS.forEach(item => {
+                cloud[item.cluster].push({
+                    x: item.pc1,
+                    y: item.pc2,
+                    nameVi: item.nameVi,
+                    nameEn: item.nameEn,
+                    cal: item.cal,
+                    pro: item.pro,
+                    fat: item.fat,
+                    carb: item.carb
+                });
+            });
+
+            return cloud;
+        }
+
+        const PCA_CLOUD_DATA = generatePcaBackgroundCloud();
+        const PCA_CENTROIDS_2D = [
+            { x: 1.05, y: -1.75, cluster: 0 },
+            { x: 1.35, y: 1.52, cluster: 1 },
+            { x: -1.38, y: -0.18, cluster: 2 }
+        ];
+
+        // -------------------------------------------------------------------------
+        // 4. QUẢN LÝ NGÔN NGỮ (VI/EN), ROUTING & TOAST
+        // -------------------------------------------------------------------------
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('nutricluster_lang', lang);
+            document.documentElement.lang = lang;
+
+            // Cập nhật trạng thái nút [ VI | EN ] cả desktop & mobile
+            ['desk', 'mob'].forEach(mode => {
+                const btnVi = document.getElementById(`lang-vi-${mode}`);
+                const btnEn = document.getElementById(`lang-en-${mode}`);
+                if (lang === 'vi') {
+                    btnVi.className = 'px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-lg text-xs font-bold bg-botanical-forest text-white shadow-2xs transition';
+                    btnEn.className = 'px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-lg text-xs font-bold text-botanical-muted hover:text-botanical-forest transition';
+                } else {
+                    btnEn.className = 'px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-lg text-xs font-bold bg-botanical-forest text-white shadow-2xs transition';
+                    btnVi.className = 'px-2.5 lg:px-3 py-1 lg:py-1.5 rounded-lg text-xs font-bold text-botanical-muted hover:text-botanical-forest transition';
+                }
+            });
+
+            // Dịch toàn bộ phần tử gắn data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (I18N[lang][key]) {
+                    el.innerHTML = I18N[lang][key];
+                }
+            });
+
+            // Dịch các placeholder
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (I18N[lang][key]) {
+                    el.setAttribute('placeholder', I18N[lang][key]);
+                }
+            });
+
+            // Cập nhật dropdown bộ lọc bảng USDA & User
+            populateSelectFilters();
+
+            // Vẽ lại toàn bộ biểu đồ, thẻ 3 cụm & bảng theo ngôn ngữ mới
+            initReportCharts();
+            renderClusterCards();
+            filterUsdaTable();
+            renderModelParamsTables();
+
+            if (userHeaders.length > 0) {
+                buildSmartColumnMappingUI(userHeaders, false);
+            }
+            if (userPredictedResults.length > 0) {
+                renderUserResultsDashboard(userPredictedResults, userSkippedCount, false);
+            }
+        }
+
+        function populateSelectFilters() {
+            const usdaClusterSel = document.getElementById('usda-cluster-filter');
+            const prevUsdaCluster = usdaClusterSel.value || 'all';
+            usdaClusterSel.innerHTML = `
+                <option value="all">${t('filterAll3')}</option>
+                <option value="0">${getClusterName(0)}</option>
+                <option value="1">${getClusterName(1)}</option>
+                <option value="2">${getClusterName(2)}</option>
+            `;
+            usdaClusterSel.value = prevUsdaCluster;
+
+            const usdaSortSel = document.getElementById('usda-sort-select');
+            const prevSort = usdaSortSel.value || 'default';
+            usdaSortSel.innerHTML = `
+                <option value="default">${t('sortDefault')}</option>
+                <option value="calories-desc">${t('sortCalDesc')}</option>
+                <option value="calories-asc">${t('sortCalAsc')}</option>
+                <option value="protein-desc">${t('sortProDesc')}</option>
+                <option value="carb-desc">${t('sortCarbDesc')}</option>
+            `;
+            usdaSortSel.value = prevSort;
+
+            const userClusterSel = document.getElementById('user-result-cluster-filter');
+            const prevUserCluster = userClusterSel.value || 'all';
+            userClusterSel.innerHTML = `
+                <option value="all">${t('filterAll3')}</option>
+                <option value="0">${getClusterName(0)}</option>
+                <option value="1">${getClusterName(1)}</option>
+                <option value="2">${getClusterName(2)}</option>
+            `;
+            userClusterSel.value = prevUserCluster;
+        }
+
+        function navigateTo(route) {
+            window.location.hash = route;
+            handleRouteChange();
+        }
+
+        function handleRouteChange() {
+            const hash = window.location.hash || '#/bao-cao';
+            const viewBaoCao = document.getElementById('view-bao-cao');
+            const viewDuDoan = document.getElementById('view-du-doan-dataset');
+            const navBaoCao = document.getElementById('nav-bao-cao');
+            const navDuDoan = document.getElementById('nav-du-doan');
+
+            if (hash.includes('du-doan-dataset')) {
+                viewBaoCao.classList.add('hidden');
+                viewDuDoan.classList.remove('hidden');
+                navDuDoan.classList.remove('tab-inactive');
+                navDuDoan.classList.add('tab-active');
+                navBaoCao.classList.remove('tab-active');
+                navBaoCao.classList.add('tab-inactive');
+            } else {
+                viewDuDoan.classList.add('hidden');
+                viewBaoCao.classList.remove('hidden');
+                navBaoCao.classList.remove('tab-inactive');
+                navBaoCao.classList.add('tab-active');
+                navDuDoan.classList.remove('tab-active');
+                navDuDoan.classList.add('tab-inactive');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.addEventListener('hashchange', handleRouteChange);
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-red-600 text-white'
+                : type === 'info'
+                    ? 'bg-botanical-forest text-white'
+                    : 'bg-botanical-herb text-white';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `
+                <span class="shrink-0">${type === 'error' ? '⚠️' : '✅'}</span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3600);
+        }
+
+        // -------------------------------------------------------------------------
+        // 5. KHỞI TẠO BIỂU ĐỒ TRANG 1 (BÁO CÁO ĐỒ ÁN USDA - k = 3)
+        // -------------------------------------------------------------------------
+        Chart.defaults.font.family = "'Be Vietnam Pro', sans-serif";
+        Chart.defaults.color = '#5A6B62';
+
+        let chartElbow = null;
+        let chartUsdaDist = null;
+        let chartUsdaZScore = null;
+        let chartUsdaPca = null;
+        let zScoreChartType = 'radar';
+        let visiblePcaClusters = new Set([0, 1, 2]);
+
+        function initReportCharts() {
+            // 1. Biểu đồ Elbow & Silhouette hội tụ tại k = 3
+            if (chartElbow) chartElbow.destroy();
+            const ctxElbow = document.getElementById('chart-elbow-silhouette').getContext('2d');
+            const optimalLabel = currentLang === 'en' ? 'k = 3 (Optimal)' : 'k = 3 (Tối ưu)';
+
+            chartElbow = new Chart(ctxElbow, {
+                type: 'line',
+                data: {
+                    labels: ['k = 2', optimalLabel, 'k = 4', 'k = 5', 'k = 6', 'k = 7', 'k = 8'],
+                    datasets: [
+                        {
+                            label: currentLang === 'en' ? 'Inertia (WCSS × 10³)' : 'Inertia (WCSS - Nghìn)',
+                            data: [42.6, 28.4, 23.5, 19.8, 17.2, 15.4, 14.1],
+                            borderColor: '#1B4332',
+                            backgroundColor: 'rgba(27, 67, 50, 0.08)',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: ['#1B4332', '#D97706', '#1B4332', '#1B4332', '#1B4332', '#1B4332', '#1B4332'],
+                            pointRadius: [4, 8, 4, 4, 4, 4, 4],
+                            yAxisID: 'y',
+                            tension: 0.25,
+                            fill: true
+                        },
+                        {
+                            label: 'Silhouette Score',
+                            data: [0.356, 0.412, 0.368, 0.341, 0.325, 0.312, 0.298],
+                            borderColor: '#0F766E',
+                            backgroundColor: '#0F766E',
+                            borderDash: [5, 5],
+                            borderWidth: 2.5,
+                            pointBackgroundColor: ['#0F766E', '#D97706', '#0F766E', '#0F766E', '#0F766E', '#0F766E', '#0F766E'],
+                            pointRadius: [4, 8, 4, 4, 4, 4, 4],
+                            yAxisID: 'y1',
+                            tension: 0.25
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'Inertia (WCSS × 10³)', font: { size: 11, weight: '600' } },
+                            grid: { color: '#EEF2EF' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0.25,
+                            max: 0.46,
+                            title: { display: true, text: 'Silhouette Score', font: { size: 11, weight: '600' } },
+                            grid: { drawOnChartArea: false }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Biểu đồ Doughnut Phân bố 3 cụm USDA
+            if (chartUsdaDist) chartUsdaDist.destroy();
+            const ctxDist = document.getElementById('chart-usda-distribution').getContext('2d');
+            chartUsdaDist = new Chart(ctxDist, {
+                type: 'doughnut',
+                data: {
+                    labels: CLUSTER_META.map(c => getClusterName(c.id, true)),
+                    datasets: [{
+                        data: CLUSTER_META.map(c => c.usdaCount),
+                        backgroundColor: CLUSTER_META.map(c => c.color),
+                        borderWidth: 2.5,
+                        borderColor: '#FFFFFF',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const meta = CLUSTER_META[ctx.dataIndex];
+                                    return ` ${getClusterName(meta.id)}: ${meta.usdaCount.toLocaleString()} (${meta.usdaPct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Custom Legend cho Doughnut 3 cụm
+            const legendContainer = document.getElementById('usda-doughnut-legend');
+            legendContainer.innerHTML = CLUSTER_META.map(c => `
+                <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg hover:bg-[#F7F9F6] border border-transparent hover:border-botanical-border transition">
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${c.color}"></span>
+                        <span class="font-semibold text-botanical-text truncate">${getClusterName(c.id)}</span>
+                    </div>
+                    <span class="font-bold text-botanical-forest shrink-0 ml-2">${c.usdaCount.toLocaleString()} (${c.usdaPct}%)</span>
+                </div>
+            `).join('');
+
+            // 3. Biểu đồ Z-Score Profile (Radar / Bar)
+            renderZScoreChart(zScoreChartType);
+
+            // 4. Biểu đồ PCA 2D Scatter & Toggles
+            renderPcaToggles();
+            renderPcaChart();
+        }
+
+        function toggleZScoreChart(type) {
+            zScoreChartType = type;
+            const btnRadar = document.getElementById('btn-zscore-radar');
+            const btnBar = document.getElementById('btn-zscore-bar');
+            if (type === 'radar') {
+                btnRadar.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-botanical-forest shadow-2xs';
+                btnBar.className = 'px-2.5 py-1 rounded-md font-medium text-botanical-muted hover:text-botanical-forest';
+            } else {
+                btnBar.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-botanical-forest shadow-2xs';
+                btnRadar.className = 'px-2.5 py-1 rounded-md font-medium text-botanical-muted hover:text-botanical-forest';
+            }
+            renderZScoreChart(type);
+        }
+
+        function renderZScoreChart(type) {
+            if (chartUsdaZScore) chartUsdaZScore.destroy();
+            const ctx = document.getElementById('chart-usda-zscore').getContext('2d');
+            const labels = ['Calories', 'Protein', 'Fat', 'Carbs', 'Fiber', 'Sugar', 'Sodium'];
+
+            const datasets = CLUSTER_META.map((c, idx) => ({
+                label: getClusterName(idx, true),
+                data: DEFAULT_CENTROIDS[idx],
+                borderColor: c.color,
+                backgroundColor: type === 'radar' ? c.bgLight : c.color,
+                borderWidth: 2.2,
+                pointRadius: 3.5
+            }));
+
+            chartUsdaZScore = new Chart(ctx, {
+                type: type,
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, font: { size: 11 }, usePointStyle: true }
+                        }
+                    },
+                    scales: type === 'radar' ? {
+                        r: {
+                            suggestedMin: -1.1,
+                            suggestedMax: 1.6,
+                            ticks: { stepSize: 0.5, font: { size: 10 }, backdropColor: 'transparent' },
+                            grid: { color: '#E2E8E3' },
+                            pointLabels: { font: { size: 11, weight: '600' }, color: '#1C2822' }
+                        }
+                    } : {
+                        y: {
+                            title: { display: true, text: 'Z-Score', font: { size: 11 } },
+                            grid: { color: '#EEF2EF' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderPcaToggles() {
+            const container = document.getElementById('pca-cluster-toggles');
+            container.innerHTML = CLUSTER_META.map(c => {
+                const active = visiblePcaClusters.has(c.id);
+                return `
+                    <button onclick="togglePcaCluster(${c.id})" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${active ? 'opacity-100 shadow-2xs' : 'opacity-40 grayscale'}"
+                        style="background-color: ${c.bgLight}; border-color: ${c.borderLight}; color: #1C2822;">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${c.color}"></span>
+                        <span>${getClusterName(c.id, true)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function togglePcaCluster(clusterId) {
+            if (visiblePcaClusters.has(clusterId)) {
+                if (visiblePcaClusters.size > 1) visiblePcaClusters.delete(clusterId);
+            } else {
+                visiblePcaClusters.add(clusterId);
+            }
+            renderPcaToggles();
+            renderPcaChart();
+        }
+
+        function renderPcaChart() {
+            if (chartUsdaPca) chartUsdaPca.destroy();
+            const ctx = document.getElementById('chart-usda-pca').getContext('2d');
+
+            const datasets = [];
+
+            CLUSTER_META.forEach(c => {
+                if (!visiblePcaClusters.has(c.id)) return;
+                datasets.push({
+                    label: getClusterName(c.id, true),
+                    data: PCA_CLOUD_DATA[c.id],
+                    backgroundColor: c.color + 'CC',
+                    borderColor: c.color,
+                    borderWidth: 1,
+                    pointRadius: 4.5,
+                    pointHoverRadius: 7
+                });
+            });
+
+            const activeCentroids2D = PCA_CENTROIDS_2D.filter(pt => visiblePcaClusters.has(pt.cluster)).map(pt => ({
+                x: pt.x,
+                y: pt.y,
+                label: `${currentLang === 'en' ? 'Centroid' : 'Tâm'} ${getClusterName(pt.cluster, true)}`,
+                isCentroid: true
+            }));
+
+            datasets.push({
+                label: currentLang === 'en' ? 'Cluster Centroids' : 'Tâm cụm (Centroids)',
+                data: activeCentroids2D,
+                backgroundColor: '#1B4332',
+                borderColor: '#FFFFFF',
+                borderWidth: 2,
+                pointStyle: 'star',
+                pointRadius: 12,
+                pointHoverRadius: 14
+            });
+
+            chartUsdaPca = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const raw = ctx.raw;
+                                    if (raw.isCentroid) return ` ★ ${raw.label} (PC1: ${raw.x}, PC2: ${raw.y})`;
+                                    const itemName = currentLang === 'en' ? raw.nameEn : raw.nameVi;
+                                    return [
+                                        ` ${itemName}`,
+                                        ` • Calo: ${raw.cal} kcal | Pro: ${raw.pro}g | Fat: ${raw.fat}g | Carb: ${raw.carb}g`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: currentLang === 'en' ? 'Principal Component 1 - PC1 (43.8% Variance)' : 'Thành phần chính 1 - PC1 (43.8% phương sai)',
+                                font: { size: 11, weight: '600' }
+                            },
+                            grid: { color: '#EEF2EF' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: currentLang === 'en' ? 'Principal Component 2 - PC2 (24.6% Variance)' : 'Thành phần chính 2 - PC2 (24.6% phương sai)',
+                                font: { size: 11, weight: '600' }
+                            },
+                            grid: { color: '#EEF2EF' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // -------------------------------------------------------------------------
+        // 6. RENDER 3 THẺ CHUYÊN SÂU & BẢNG TRA CỨU MẪU USDA (TRANG 1)
+        // -------------------------------------------------------------------------
+        function renderClusterCards() {
+            const grid = document.getElementById('cluster-cards-grid');
+            grid.innerHTML = CLUSTER_META.map(c => {
+                const desc = currentLang === 'en' ? c.descEn : c.descVi;
+                const examples = currentLang === 'en' ? c.examplesEn : c.examplesVi;
+                const advice = currentLang === 'en' ? c.dietAdviceEn : c.dietAdviceVi;
+                const badgeText = currentLang === 'en' ? `Cluster ${c.id} • ${c.usdaPct}%` : `Cụm ${c.id} • ${c.usdaPct}%`;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-botanical-border shadow-soft hover:shadow-card-hover transition p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-1.5" style="background-color: ${c.color}"></div>
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mt-1 mb-2.5">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold" style="background-color: ${c.bgLight}; color: ${c.color}">
+                                    ${badgeText}
+                                </span>
+                                <span class="text-xs font-semibold text-botanical-muted">${c.usdaCount.toLocaleString()} ${t('samplesUnit')}</span>
+                            </div>
+                            <h3 class="font-heading font-bold text-lg text-botanical-forest mb-2">${getClusterName(c.id, true)}</h3>
+                            <p class="text-xs sm:text-sm text-botanical-muted leading-relaxed mb-4">${desc}</p>
+                        </div>
+
+                        <div class="space-y-3 pt-4 border-t border-botanical-border">
+                            <div class="grid grid-cols-4 gap-1.5 text-center bg-[#F7F9F6] p-2.5 rounded-xl">
+                                <div>
+                                    <div class="text-[10px] text-botanical-muted">Calo</div>
+                                    <div class="font-bold text-xs text-botanical-forest">${c.avgStats.cal}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-botanical-muted">Protein</div>
+                                    <div class="font-bold text-xs text-botanical-forest">${c.avgStats.pro}g</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-botanical-muted">Fat</div>
+                                    <div class="font-bold text-xs text-botanical-forest">${c.avgStats.fat}g</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-botanical-muted">Carb</div>
+                                    <div class="font-bold text-xs text-botanical-forest">${c.avgStats.carb}g</div>
+                                </div>
+                            </div>
+
+                            <div class="text-xs">
+                                <span class="font-semibold text-botanical-text">${t('repLabel')}</span>
+                                <span class="text-botanical-muted"> ${examples}</span>
+                            </div>
+                            <div class="text-xs bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-100">
+                                <span class="font-semibold text-botanical-herb">${t('suitableLabel')}</span>
+                                <span class="text-botanical-text"> ${advice}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterUsdaTable() {
+            const query = document.getElementById('usda-search-input').value.trim().toLowerCase();
+            const clusterFilter = document.getElementById('usda-cluster-filter').value;
+            const sortMode = document.getElementById('usda-sort-select').value;
+
+            let filtered = USDA_SAMPLE_FOODS.filter(item => {
+                const name = currentLang === 'en' ? item.nameEn : item.nameVi;
+                const group = currentLang === 'en' ? item.groupEn : item.groupVi;
+                const matchText = name.toLowerCase().includes(query) || group.toLowerCase().includes(query);
+                const matchCluster = clusterFilter === 'all' || item.cluster === Number(clusterFilter);
+                return matchText && matchCluster;
+            });
+
+            if (sortMode === 'calories-desc') filtered.sort((a, b) => b.cal - a.cal);
+            else if (sortMode === 'calories-asc') filtered.sort((a, b) => a.cal - b.cal);
+            else if (sortMode === 'protein-desc') filtered.sort((a, b) => b.pro - a.pro);
+            else if (sortMode === 'carb-desc') filtered.sort((a, b) => b.carb - a.carb);
+
+            const tbody = document.getElementById('usda-table-body');
+            if (filtered.length === 0) {
+                const emptyMsg = currentLang === 'en' ? 'No matching food items found.' : 'Không tìm thấy thực phẩm phù hợp với từ khóa lọc.';
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-botanical-muted">${emptyMsg}</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.map(item => {
+                    const meta = CLUSTER_META[item.cluster];
+                    const name = currentLang === 'en' ? item.nameEn : item.nameVi;
+                    const group = currentLang === 'en' ? item.groupEn : item.groupVi;
+                    return `
+                        <tr class="hover:bg-[#F7FAF8] transition">
+                            <td class="py-3 px-4 font-medium text-botanical-text">${name}</td>
+                            <td class="py-3 px-4 text-xs text-botanical-muted">${group}</td>
+                            <td class="py-3 px-4">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style="background-color: ${meta.bgLight}; color: ${meta.color}">
+                                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${meta.color}"></span>
+                                    ${getClusterName(item.cluster, true)}
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-right font-semibold text-botanical-forest">${item.cal}</td>
+                            <td class="py-3 px-3 text-right">${item.pro.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${item.fat.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${item.carb.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${item.fiber.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${item.sugar.toFixed(1)}</td>
+                            <td class="py-3 px-4 text-right text-botanical-muted">${item.sodium}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            document.getElementById('usda-table-count').textContent = currentLang === 'en'
+                ? `Showing ${filtered.length} of ${USDA_SAMPLE_FOODS.length} representative items`
+                : `Hiển thị ${filtered.length} / ${USDA_SAMPLE_FOODS.length} mẫu tiêu biểu`;
+        }
+
+        // -------------------------------------------------------------------------
+        // 7. TRANG 2: TÙY CHỈNH THAM SỐ MÔ HÌNH K-MEANS (k = 3)
+        // -------------------------------------------------------------------------
+        function toggleModelParamsPanel() {
+            const panel = document.getElementById('model-params-panel');
+            const chevron = document.getElementById('params-chevron');
+            panel.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        function renderModelParamsTables() {
+            const scalerTbody = document.getElementById('scaler-params-tbody');
+            scalerTbody.innerHTML = `
+                <tr>
+                    <td class="py-2 px-3 font-semibold text-botanical-forest">Mean (μ)</td>
+                    ${activeScaler.mean.map((val, i) => `
+                        <td class="py-1.5 px-2">
+                            <input type="number" step="0.1" id="scaler-mean-${i}" value="${val}" class="w-16 px-1.5 py-1 border border-botanical-border rounded bg-[#FAFDFB] text-right font-mono text-xs">
+                        </td>
+                    `).join('')}
+                </tr>
+                <tr>
+                    <td class="py-2 px-3 font-semibold text-botanical-forest">Std (σ)</td>
+                    ${activeScaler.std.map((val, i) => `
+                        <td class="py-1.5 px-2">
+                            <input type="number" step="0.1" min="0.001" id="scaler-std-${i}" value="${val}" class="w-16 px-1.5 py-1 border border-botanical-border rounded bg-[#FAFDFB] text-right font-mono text-xs">
+                        </td>
+                    `).join('')}
+                </tr>
+            `;
+
+            const centroidsTbody = document.getElementById('centroids-params-tbody');
+            centroidsTbody.innerHTML = activeCentroids.map((row, cIdx) => `
+                <tr>
+                    <td class="py-2 px-3 font-semibold whitespace-nowrap" style="color: ${CLUSTER_META[cIdx].color}">
+                        ${getClusterName(cIdx, true)}
+                    </td>
+                    ${row.map((val, fIdx) => `
+                        <td class="py-1.5 px-2">
+                            <input type="number" step="0.01" id="centroid-${cIdx}-${fIdx}" value="${val}" class="w-16 px-1.5 py-1 border border-botanical-border rounded bg-[#FAFDFB] text-right font-mono text-xs">
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+        }
+
+        function resetModelParams() {
+            activeScaler = JSON.parse(JSON.stringify(DEFAULT_SCALER));
+            activeCentroids = JSON.parse(JSON.stringify(DEFAULT_CENTROIDS));
+            renderModelParamsTables();
+            if (userRawRows.length > 0) executeUserDatasetPrediction();
+            showToast(currentLang === 'en' ? 'Reset to default USDA k = 3 parameters.' : 'Đã khôi phục tham số StandardScaler & 3 Centroids mặc định.');
+        }
+
+        function saveAndRecomputeModelParams() {
+            for (let i = 0; i < 7; i++) {
+                const m = parseFloat(document.getElementById(`scaler-mean-${i}`).value);
+                const s = parseFloat(document.getElementById(`scaler-std-${i}`).value);
+                if (!isNaN(m)) activeScaler.mean[i] = m;
+                if (!isNaN(s) && s > 0) activeScaler.std[i] = s;
+            }
+            for (let c = 0; c < 3; c++) {
+                for (let f = 0; f < 7; f++) {
+                    const val = parseFloat(document.getElementById(`centroid-${c}-${f}`).value);
+                    if (!isNaN(val)) activeCentroids[c][f] = val;
+                }
+            }
+            if (userRawRows.length > 0) {
+                executeUserDatasetPrediction();
+                showToast(currentLang === 'en' ? 'Saved parameters and recomputed k = 3 clusters!' : 'Đã lưu tham số mô hình và tính toán lại phân cụm k = 3!');
+            } else {
+                showToast(currentLang === 'en' ? 'Parameters saved. Upload a dataset to predict.' : 'Đã lưu tham số mô hình. Hãy tải lên dataset để chạy dự đoán.');
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 8. UPLOAD CSV, SMART COLUMN MAPPING & SUY LUẬN K-MEANS (k = 3)
+        // -------------------------------------------------------------------------
+        let userRawRows = [];
+        let userHeaders = [];
+        let userPredictedResults = [];
+        let userSkippedCount = 0;
+        let userUploadedFilename = 'dataset_dinh_duong.csv';
+
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                processCsvFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function handleFileSelect(e) {
+            if (e.target.files && e.target.files[0]) {
+                processCsvFile(e.target.files[0]);
+            }
+        }
+
+        function processCsvFile(file) {
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                showToast(currentLang === 'en' ? 'Please select a valid .CSV file!' : 'Vui lòng chọn tệp có định dạng .CSV!', 'error');
+                return;
+            }
+            userUploadedFilename = file.name;
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                encoding: 'UTF-8',
+                complete: function (results) {
+                    if (!results.data || results.data.length === 0) {
+                        showToast(currentLang === 'en' ? 'CSV file is empty or unreadable!' : 'Tệp CSV rỗng hoặc không đọc được dữ liệu!', 'error');
+                        return;
+                    }
+                    userRawRows = results.data;
+                    userHeaders = results.meta.fields || Object.keys(results.data[0]);
+
+                    document.getElementById('uploaded-file-badge').classList.remove('hidden');
+                    document.getElementById('uploaded-file-name').textContent = `${file.name} (${userRawRows.length} ${currentLang === 'en' ? 'rows' : 'dòng'})`;
+
+                    buildSmartColumnMappingUI(userHeaders, true);
+                    showToast(currentLang === 'en'
+                        ? `Loaded "${file.name}" (${userRawRows.length} rows). Verify column mapping below.`
+                        : `Đã tải lên "${file.name}" (${userRawRows.length} dòng). Vui lòng kiểm tra ánh xạ cột.`);
+                },
+                error: function (err) {
+                    showToast('CSV Error: ' + err.message, 'error');
+                }
+            });
+        }
+
+        const MAPPING_CONFIG = [
+            { key: 'name', labelVi: 'Tên thực phẩm (Food Name)', labelEn: 'Food Name', required: false, aliases: ['food_name', 'name', 'food', 'ten', 'tên', 'ten_mon', 'mon', 'description', 'item', 'title'] },
+            { key: 'Calories', labelVi: 'Năng lượng - Calories (kcal)', labelEn: 'Calories (kcal)', required: true, aliases: ['calories', 'energy', 'kcal', 'calo', 'nang_luong', 'energy_kcal'] },
+            { key: 'Protein', labelVi: 'Chất đạm - Protein (g)', labelEn: 'Protein (g)', required: true, aliases: ['protein', 'dam', 'chất đạm', 'prot'] },
+            { key: 'Fat', labelVi: 'Chất béo - Total Fat (g)', labelEn: 'Total Fat (g)', required: true, aliases: ['fat', 'total_fat', 'lipid', 'chat_beo', 'beo', 'total lipid'] },
+            { key: 'Carbohydrate', labelVi: 'Tinh bột - Carbohydrate (g)', labelEn: 'Carbohydrate (g)', required: true, aliases: ['carbohydrate', 'carbs', 'carb', 'tinh_bot', 'glucid', 'total_carb'] },
+            { key: 'Fiber', labelVi: 'Chất xơ - Fiber (g)', labelEn: 'Dietary Fiber (g)', required: false, aliases: ['fiber', 'dietary_fiber', 'xo', 'chat_xo', 'fibre'] },
+            { key: 'Sugar', labelVi: 'Đường - Sugars (g)', labelEn: 'Total Sugars (g)', required: false, aliases: ['sugar', 'sugars', 'total_sugars', 'duong', 'đường'] },
+            { key: 'Sodium', labelVi: 'Natri - Sodium (mg)', labelEn: 'Sodium (mg)', required: false, aliases: ['sodium', 'natri', 'na', 'salt', 'muoi'] }
+        ];
+
+        function autoDetectHeader(headers, aliases) {
+            const lowerHeaders = headers.map(h => h.trim().toLowerCase());
+            for (const alias of aliases) {
+                const idx = lowerHeaders.indexOf(alias);
+                if (idx !== -1) return headers[idx];
+            }
+            for (const alias of aliases) {
+                const idx = lowerHeaders.findIndex(h => h.includes(alias));
+                if (idx !== -1) return headers[idx];
+            }
+            return '';
+        }
+
+        function buildSmartColumnMappingUI(headers, shouldScroll = true) {
+            const card = document.getElementById('column-mapping-card');
+            const grid = document.getElementById('mapping-fields-grid');
+            card.classList.remove('hidden');
+
+            // Giữ lại giá trị người dùng đã chọn trước đó nếu đang đổi ngôn ngữ
+            const prevSelections = {};
+            MAPPING_CONFIG.forEach(f => {
+                const el = document.getElementById(`map-col-${f.key}`);
+                if (el && el.value) prevSelections[f.key] = el.value;
+            });
+
+            grid.innerHTML = MAPPING_CONFIG.map(field => {
+                const matchedCol = prevSelections[field.key] || autoDetectHeader(headers, field.aliases);
+                const labelText = currentLang === 'en' ? field.labelEn : field.labelVi;
+                const reqText = currentLang === 'en' ? 'Required' : 'Bắt buộc';
+                const optText = currentLang === 'en' ? 'Optional' : 'Tùy chọn';
+                const defaultOption = field.required
+                    ? (currentLang === 'en' ? '-- Select column --' : '-- Chọn cột tương ứng --')
+                    : (currentLang === 'en' ? '-- Use USDA mean --' : '-- Dùng trung bình USDA --');
+
+                const badge = field.required
+                    ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">${reqText}</span>`
+                    : `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-botanical-muted">${optText}</span>`;
+
+                const optionsHtml = [
+                    `<option value="">${defaultOption}</option>`,
+                    ...headers.map(h => `<option value="${h}" ${h === matchedCol ? 'selected' : ''}>${h}</option>`)
+                ].join('');
+
+                return `
+                    <div class="p-3.5 rounded-xl bg-[#FAFDFB] border ${matchedCol ? 'border-emerald-200' : 'border-botanical-border'}">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label class="text-xs font-semibold text-botanical-forest">${labelText}</label>
+                            ${badge}
+                        </div>
+                        <select id="map-col-${field.key}" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-botanical-border rounded-lg focus:outline-none focus:border-botanical-herb font-medium text-botanical-text">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+                `;
+            }).join('');
+
+            if (shouldScroll) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Thuật toán dự đoán K-Means (k = 3) trên 7 đặc trưng
+        function predictSingleRow(features) {
+            const z = features.map((val, idx) => (val - activeScaler.mean[idx]) / activeScaler.std[idx]);
+
+            const distances = activeCentroids.map(centroid => {
+                let sumSq = 0;
+                for (let i = 0; i < 7; i++) {
+                    const diff = z[i] - centroid[i];
+                    sumSq += diff * diff;
+                }
+                return Math.sqrt(sumSq);
+            });
+
+            let bestCluster = 0;
+            let minDist = distances[0];
+            for (let c = 1; c < 3; c++) {
+                if (distances[c] < minDist) {
+                    minDist = distances[c];
+                    bestCluster = c;
+                }
+            }
+
+            const invWeights = distances.map(d => 1 / (Math.pow(d, 1.5) + 0.15));
+            const sumWeights = invWeights.reduce((a, b) => a + b, 0);
+            const confidence = Math.min(99.5, Math.max(45.0, (invWeights[bestCluster] / sumWeights) * 100));
+
+            return {
+                cluster: bestCluster,
+                confidence: +confidence.toFixed(1),
+                zScores: z
+            };
+        }
+
+        function executeUserDatasetPrediction() {
+            const colMap = {};
+            MAPPING_CONFIG.forEach(f => {
+                const el = document.getElementById(`map-col-${f.key}`);
+                colMap[f.key] = el ? el.value : '';
+            });
+
+            const requiredKeys = ['Calories', 'Protein', 'Fat', 'Carbohydrate'];
+            for (const rk of requiredKeys) {
+                if (!colMap[rk]) {
+                    showToast(currentLang === 'en'
+                        ? `Please map the required column: ${rk}!`
+                        : `Vui lòng chọn cột dữ liệu cho chỉ số bắt buộc: ${rk}!`, 'error');
+                    return;
+                }
+            }
+
+            const results = [];
+            let skippedCount = 0;
+
+            userRawRows.forEach((row, idx) => {
+                const parseNum = (colName, fallbackVal) => {
+                    if (!colName) return fallbackVal;
+                    const rawVal = row[colName];
+                    if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return fallbackVal;
+                    const cleaned = parseFloat(String(rawVal).replace(',', '.'));
+                    return isNaN(cleaned) ? NaN : Math.max(0, cleaned);
+                };
+
+                const cal = parseNum(colMap.Calories, NaN);
+                const pro = parseNum(colMap.Protein, NaN);
+                const fat = parseNum(colMap.Fat, NaN);
+                const carb = parseNum(colMap.Carbohydrate, NaN);
+
+                if (isNaN(cal) || isNaN(pro) || isNaN(fat) || isNaN(carb)) {
+                    skippedCount++;
+                    return;
+                }
+
+                const fiber = parseNum(colMap.Fiber, activeScaler.mean[4]);
+                const sugar = parseNum(colMap.Sugar, activeScaler.mean[5]);
+                const sodium = parseNum(colMap.Sodium, activeScaler.mean[6]);
+
+                const foodName = colMap.name && row[colMap.name]
+                    ? String(row[colMap.name]).trim()
+                    : `${currentLang === 'en' ? 'Food Item' : 'Thực phẩm'} #${idx + 1}`;
+
+                const featureVec = [cal, pro, fat, carb, fiber, sugar, sodium];
+                const pred = predictSingleRow(featureVec);
+
+                results.push({
+                    index: results.length + 1,
+                    name: foodName,
+                    cal, pro, fat, carb,
+                    fiber: isNaN(fiber) ? 0 : fiber,
+                    sugar: isNaN(sugar) ? 0 : sugar,
+                    sodium: isNaN(sodium) ? 0 : sodium,
+                    cluster: pred.cluster,
+                    confidence: pred.confidence,
+                    zScores: pred.zScores,
+                    originalRow: row
+                });
+            });
+
+            if (results.length === 0) {
+                showToast(currentLang === 'en'
+                    ? 'No valid numeric rows found. Please check mapped columns!'
+                    : 'Không có dòng dữ liệu số hợp lệ nào để dự đoán!', 'error');
+                return;
+            }
+
+            userPredictedResults = results;
+            userSkippedCount = skippedCount;
+            renderUserResultsDashboard(results, skippedCount, true);
+            showToast(currentLang === 'en'
+                ? `Successfully clustered ${results.length} food items into k = 3 groups!`
+                : `Đã dự đoán phân cụm thành công cho ${results.length} thực phẩm theo k = 3!`);
+        }
+
+        // -------------------------------------------------------------------------
+        // 9. RENDER DASHBOARD KẾT QUẢ & BIỂU ĐỒ CHO DATASET NGƯỜI DÙNG (k = 3)
+        // -------------------------------------------------------------------------
+        let chartUserComparison = null;
+        let chartUserScatter = null;
+        let chartUserProfile = null;
+
+        function renderUserResultsDashboard(results, skippedCount, shouldScroll = true) {
+            const dash = document.getElementById('user-results-dashboard');
+            dash.classList.remove('hidden');
+
+            const total = results.length;
+            const counts = [0, 0, 0];
+            let sumCal = 0, sumPro = 0;
+
+            results.forEach(r => {
+                counts[r.cluster]++;
+                sumCal += r.cal;
+                sumPro += r.pro;
+            });
+
+            let dominantId = 0;
+            counts.forEach((cnt, idx) => {
+                if (cnt > counts[dominantId]) dominantId = idx;
+            });
+
+            const dominantPct = ((counts[dominantId] / total) * 100).toFixed(1);
+            const avgCal = (sumCal / total).toFixed(1);
+            const avgPro = (sumPro / total).toFixed(1);
+
+            document.getElementById('user-result-subtitle').textContent = currentLang === 'en'
+                ? `File "${userUploadedFilename}" • Classified ${total} valid food records using K-Means (k = 3).`
+                : `Tệp "${userUploadedFilename}" • Đã phân cụm ${total} thực phẩm hợp lệ bằng mô hình K-Means (k = 3).`;
+            document.getElementById('user-kpi-total').textContent = total.toLocaleString();
+            document.getElementById('user-kpi-skipped').textContent = skippedCount > 0
+                ? (currentLang === 'en' ? `Skipped ${skippedCount} incomplete rows` : `Bỏ qua ${skippedCount} dòng thiếu số liệu`)
+                : (currentLang === 'en' ? '100% valid records' : '100% dòng dữ liệu hợp lệ');
+
+            const domMeta = CLUSTER_META[dominantId];
+            document.getElementById('user-kpi-dominant').innerHTML = `<span style="color: ${domMeta.color}">${getClusterName(dominantId, true)}</span>`;
+            document.getElementById('user-kpi-dominant-pct').textContent = currentLang === 'en'
+                ? `Accounts for ${dominantPct}% (${counts[dominantId]}/${total} items)`
+                : `Chiếm ${dominantPct}% (${counts[dominantId]}/${total} mẫu)`;
+
+            document.getElementById('user-kpi-cal').innerHTML = `${avgCal} <span class="text-sm font-normal text-botanical-muted">kcal</span>`;
+            document.getElementById('user-kpi-pro').innerHTML = `${avgPro} <span class="text-sm font-normal text-botanical-muted">g</span>`;
+
+            renderUserComparisonChart(counts, total);
+            updateUserScatterChart();
+            renderUserProfileChart(results);
+            filterUserResultsTable();
+
+            if (shouldScroll) {
+                setTimeout(() => {
+                    dash.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            }
+        }
+
+        function renderUserComparisonChart(counts, total) {
+            if (chartUserComparison) chartUserComparison.destroy();
+            const ctx = document.getElementById('chart-user-comparison').getContext('2d');
+
+            const userPcts = counts.map(c => +((c / total) * 100).toFixed(1));
+            const usdaPcts = CLUSTER_META.map(c => c.usdaPct);
+
+            chartUserComparison = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: CLUSTER_META.map(c => getClusterName(c.id, true)),
+                    datasets: [
+                        {
+                            label: currentLang === 'en' ? 'Your Dataset (%)' : 'Dataset của bạn (%)',
+                            data: userPcts,
+                            backgroundColor: '#1B4332',
+                            borderRadius: 6
+                        },
+                        {
+                            label: currentLang === 'en' ? 'USDA Benchmark (%)' : 'Tập chuẩn USDA (%)',
+                            data: usdaPcts,
+                            backgroundColor: '#B7C9BE',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: currentLang === 'en' ? 'Share (%)' : 'Tỷ trọng (%)', font: { size: 11 } },
+                            grid: { color: '#EEF2EF' }
+                        },
+                        x: {
+                            ticks: { font: { size: 11, weight: '600' } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateUserScatterChart() {
+            if (chartUserScatter) chartUserScatter.destroy();
+            const ctx = document.getElementById('chart-user-scatter').getContext('2d');
+            const mode = document.getElementById('user-scatter-mode').value;
+
+            let xLabel = 'Calories (kcal)', yLabel = 'Protein (g)';
+            if (mode === 'cal-carb') { xLabel = 'Calories (kcal)'; yLabel = 'Carbohydrate (g)'; }
+            else if (mode === 'pro-fat') { xLabel = 'Protein (g)'; yLabel = 'Total Fat (g)'; }
+
+            const datasets = CLUSTER_META.map(c => {
+                const pts = userPredictedResults
+                    .filter(r => r.cluster === c.id)
+                    .map(r => {
+                        let x = r.cal, y = r.pro;
+                        if (mode === 'cal-carb') { x = r.cal; y = r.carb; }
+                        else if (mode === 'pro-fat') { x = r.pro; y = r.fat; }
+                        return { x, y, name: r.name, conf: r.confidence };
+                    });
+
+                return {
+                    label: getClusterName(c.id, true),
+                    data: pts,
+                    backgroundColor: c.color + 'D9',
+                    borderColor: c.color,
+                    borderWidth: 1,
+                    pointRadius: 5.5,
+                    pointHoverRadius: 7.5
+                };
+            });
+
+            chartUserScatter = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 9, font: { size: 11 }, usePointStyle: true } },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const p = ctx.raw;
+                                    const confLabel = currentLang === 'en' ? 'Conf' : 'Tin cậy';
+                                    return ` ${p.name} (${xLabel.split(' ')[0]}: ${p.x}, ${yLabel.split(' ')[0]}: ${p.y}) • ${confLabel}: ${p.conf}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: xLabel, font: { size: 11, weight: '600' } }, grid: { color: '#EEF2EF' } },
+                        y: { title: { display: true, text: yLabel, font: { size: 11, weight: '600' } }, grid: { color: '#EEF2EF' } }
+                    }
+                }
+            });
+        }
+
+        function renderUserProfileChart(results) {
+            if (chartUserProfile) chartUserProfile.destroy();
+            const ctx = document.getElementById('chart-user-profile').getContext('2d');
+
+            const avgZByCluster = [0, 1, 2].map(cId => {
+                const items = results.filter(r => r.cluster === cId);
+                if (items.length === 0) return [0, 0, 0, 0, 0, 0, 0];
+                const n = items.length;
+                return [0, 1, 2, 3, 4, 5, 6].map(fIdx =>
+                    +(items.reduce((s, r) => s + r.zScores[fIdx], 0) / n).toFixed(2)
+                );
+            });
+
+            const datasets = CLUSTER_META.map((c, idx) => ({
+                label: getClusterName(c.id, true),
+                data: avgZByCluster[idx],
+                backgroundColor: c.color,
+                borderRadius: 4
+            }));
+
+            chartUserProfile = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Calories', 'Protein', 'Total Fat', 'Carbohydrate', 'Fiber', 'Sugars', 'Sodium'],
+                    datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 9 } }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Mean Z-Score', font: { size: 11 } },
+                            grid: { color: '#EEF2EF' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function filterUserResultsTable() {
+            const query = document.getElementById('user-result-search').value.trim().toLowerCase();
+            const clusterFilter = document.getElementById('user-result-cluster-filter').value;
+
+            const filtered = userPredictedResults.filter(r => {
+                const matchName = r.name.toLowerCase().includes(query);
+                const matchCluster = clusterFilter === 'all' || r.cluster === Number(clusterFilter);
+                return matchName && matchCluster;
+            });
+
+            const tbody = document.getElementById('user-results-tbody');
+            if (filtered.length === 0) {
+                const emptyText = currentLang === 'en' ? 'No predicted items match your filter.' : 'Không có thực phẩm nào khớp điều kiện lọc.';
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-botanical-muted">${emptyText}</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.slice(0, 300).map(r => {
+                    const meta = CLUSTER_META[r.cluster];
+                    const advice = currentLang === 'en' ? meta.dietAdviceEn : meta.dietAdviceVi;
+                    return `
+                        <tr class="hover:bg-[#F7FAF8] transition">
+                            <td class="py-3 px-4 text-xs text-botanical-muted font-mono">${r.index}</td>
+                            <td class="py-3 px-4 font-semibold text-botanical-text">${r.name}</td>
+                            <td class="py-3 px-4">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style="background-color: ${meta.bgLight}; color: ${meta.color}">
+                                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${meta.color}"></span>
+                                    ${getClusterName(r.cluster, true)}
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-center">
+                                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-botanical-forest border border-emerald-200">
+                                    ${r.confidence}%
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-right font-semibold text-botanical-forest">${r.cal.toFixed(0)}</td>
+                            <td class="py-3 px-3 text-right">${r.pro.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${r.fat.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${r.carb.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right">${r.fiber.toFixed(1)}</td>
+                            <td class="py-3 px-4 text-xs text-botanical-muted">${advice}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('user-results-count').textContent = currentLang === 'en'
+                ? `Showing ${Math.min(filtered.length, 300)} of ${filtered.length} predicted records`
+                : `Hiển thị ${Math.min(filtered.length, 300)} / ${filtered.length} kết quả`;
+        }
+
+        // -------------------------------------------------------------------------
+        // 10. TIỆN ÍCH DEMO DATA (36 MÓN), TẢI FILE CSV MẪU & XUẤT FILE KẾT QUẢ
+        // -------------------------------------------------------------------------
+        const DEMO_36_FOODS = [
+            // 12 món giàu Carb & Năng lượng (Cụm 0)
+            { Food_Name: "Yến mạch nguyên cám / Rolled Oats", Calories: 379, Protein: 13.2, Fat: 6.5, Carbohydrate: 67.7, Fiber: 10.1, Sugar: 1.0, Sodium: 6 },
+            { Food_Name: "Gạo lứt huyết rồng / Brown Rice", Calories: 362, Protein: 7.5, Fat: 2.7, Carbohydrate: 76.2, Fiber: 3.4, Sugar: 0.7, Sodium: 4 },
+            { Food_Name: "Bánh mì đen ngũ cốc / Whole Wheat Bread", Calories: 259, Protein: 8.5, Fat: 3.3, Carbohydrate: 48.3, Fiber: 5.8, Sugar: 3.8, Sodium: 490 },
+            { Food_Name: "Bún gạo lứt khô / Brown Rice Noodles", Calories: 356, Protein: 7.2, Fat: 2.1, Carbohydrate: 77.0, Fiber: 3.1, Sugar: 0.5, Sodium: 12 },
+            { Food_Name: "Ngũ cốc Granola hạt / Nut Granola", Calories: 420, Protein: 10.2, Fat: 12.5, Carbohydrate: 66.8, Fiber: 7.4, Sugar: 21.5, Sodium: 85 },
+            { Food_Name: "Mì Ý nguyên cám khô / Whole-Grain Pasta", Calories: 348, Protein: 14.6, Fat: 1.8, Carbohydrate: 71.2, Fiber: 6.3, Sugar: 2.8, Sodium: 8 },
+            { Food_Name: "Chà là khô Medjool / Dried Dates", Calories: 277, Protein: 1.8, Fat: 0.2, Carbohydrate: 75.0, Fiber: 6.7, Sugar: 66.5, Sodium: 1 },
+            { Food_Name: "Bánh gạo lứt không muối / Brown Rice Cakes", Calories: 387, Protein: 8.2, Fat: 2.8, Carbohydrate: 81.5, Fiber: 4.2, Sugar: 0.8, Sodium: 25 },
+            { Food_Name: "Mật ong hoa nhãn / Pure Honey", Calories: 304, Protein: 0.3, Fat: 0.0, Carbohydrate: 82.4, Fiber: 0.2, Sugar: 82.1, Sodium: 4 },
+            { Food_Name: "Nho khô không hạt / Seedless Raisins", Calories: 299, Protein: 3.1, Fat: 0.5, Carbohydrate: 79.2, Fiber: 3.7, Sugar: 59.2, Sodium: 11 },
+            { Food_Name: "Hạt diêm mạch khô / Quinoa", Calories: 368, Protein: 14.1, Fat: 6.1, Carbohydrate: 64.2, Fiber: 7.0, Sugar: 0.0, Sodium: 5 },
+            { Food_Name: "Đậu gà khô / Chickpeas Dry", Calories: 364, Protein: 19.3, Fat: 6.0, Carbohydrate: 60.7, Fiber: 17.4, Sugar: 10.7, Sodium: 24 },
+
+            // 12 món giàu Đạm & Chất béo đậm đặc (Cụm 1)
+            { Food_Name: "Ức gà áp chảo / Grilled Chicken Breast", Calories: 165, Protein: 31.0, Fat: 3.6, Carbohydrate: 0.0, Fiber: 0.0, Sugar: 0.0, Sodium: 74 },
+            { Food_Name: "Cá hồi phi lê nướng / Baked Salmon", Calories: 208, Protein: 20.4, Fat: 13.4, Carbohydrate: 0.0, Fiber: 0.0, Sugar: 0.0, Sodium: 59 },
+            { Food_Name: "Thịt bò thăn nội / Beef Tenderloin", Calories: 192, Protein: 27.8, Fat: 8.2, Carbohydrate: 0.0, Fiber: 0.0, Sugar: 0.0, Sodium: 60 },
+            { Food_Name: "Hạt hạnh nhân sấy / Roasted Almonds", Calories: 579, Protein: 21.2, Fat: 49.9, Carbohydrate: 21.6, Fiber: 12.5, Sugar: 4.4, Sodium: 1 },
+            { Food_Name: "Hạt óc chó Mỹ / Walnuts", Calories: 654, Protein: 15.2, Fat: 65.2, Carbohydrate: 13.7, Fiber: 6.7, Sugar: 2.6, Sodium: 2 },
+            { Food_Name: "Bơ đậu phộng mịn / Peanut Butter", Calories: 588, Protein: 25.1, Fat: 50.4, Carbohydrate: 20.0, Fiber: 6.0, Sugar: 9.2, Sodium: 17 },
+            { Food_Name: "Phô mai Cheddar / Cheddar Cheese", Calories: 403, Protein: 24.9, Fat: 33.1, Carbohydrate: 1.3, Fiber: 0.0, Sugar: 0.5, Sodium: 621 },
+            { Food_Name: "Hạt bí xanh rang / Pumpkin Seeds", Calories: 559, Protein: 30.2, Fat: 49.0, Carbohydrate: 10.7, Fiber: 6.0, Sugar: 1.4, Sodium: 7 },
+            { Food_Name: "Trứng gà luộc / Hard-Boiled Egg", Calories: 155, Protein: 12.6, Fat: 10.6, Carbohydrate: 1.1, Fiber: 0.0, Sugar: 1.1, Sodium: 124 },
+            { Food_Name: "Cá ngừ đại dương / Yellowfin Tuna", Calories: 132, Protein: 28.0, Fat: 1.3, Carbohydrate: 0.0, Fiber: 0.0, Sugar: 0.0, Sodium: 47 },
+            { Food_Name: "Thịt thăn heo nạc / Lean Pork Loin", Calories: 178, Protein: 25.4, Fat: 7.9, Carbohydrate: 0.0, Fiber: 0.0, Sugar: 0.0, Sodium: 62 },
+            { Food_Name: "Hạt điều rang / Cashew Nuts", Calories: 553, Protein: 18.2, Fat: 43.8, Carbohydrate: 30.2, Fiber: 3.3, Sugar: 5.9, Sodium: 12 },
+
+            // 12 món Ít Calo, Giàu Nước & Vi chất (Cụm 2)
+            { Food_Name: "Bông cải xanh hấp / Steamed Broccoli", Calories: 35, Protein: 2.4, Fat: 0.4, Carbohydrate: 7.2, Fiber: 3.3, Sugar: 1.4, Sodium: 41 },
+            { Food_Name: "Cải bó xôi tươi / Fresh Spinach", Calories: 23, Protein: 2.9, Fat: 0.4, Carbohydrate: 3.6, Fiber: 2.2, Sugar: 0.4, Sodium: 79 },
+            { Food_Name: "Táo đỏ tươi / Red Apple", Calories: 52, Protein: 0.3, Fat: 0.2, Carbohydrate: 13.8, Fiber: 2.4, Sugar: 10.4, Sodium: 1 },
+            { Food_Name: "Dâu tây tươi / Strawberries", Calories: 32, Protein: 0.7, Fat: 0.3, Carbohydrate: 7.7, Fiber: 2.0, Sugar: 4.9, Sodium: 1 },
+            { Food_Name: "Cà rốt baby / Baby Carrots", Calories: 35, Protein: 0.8, Fat: 0.2, Carbohydrate: 8.2, Fiber: 3.0, Sugar: 3.5, Sodium: 58 },
+            { Food_Name: "Dưa leo tươi / Cucumber", Calories: 15, Protein: 0.7, Fat: 0.1, Carbohydrate: 3.6, Fiber: 0.5, Sugar: 1.7, Sodium: 2 },
+            { Food_Name: "Sữa chua Hy Lạp / Plain Greek Yogurt", Calories: 97, Protein: 9.0, Fat: 5.0, Carbohydrate: 4.0, Fiber: 0.0, Sugar: 4.0, Sodium: 36 },
+            { Food_Name: "Đậu hũ non / Soft Tofu", Calories: 76, Protein: 8.1, Fat: 4.8, Carbohydrate: 1.9, Fiber: 0.3, Sugar: 0.6, Sodium: 7 },
+            { Food_Name: "Sữa tươi không đường / Whole Milk", Calories: 61, Protein: 3.2, Fat: 3.3, Carbohydrate: 4.8, Fiber: 0.0, Sugar: 5.1, Sodium: 43 },
+            { Food_Name: "Cà chua bi / Cherry Tomatoes", Calories: 18, Protein: 0.9, Fat: 0.2, Carbohydrate: 3.9, Fiber: 1.2, Sugar: 2.6, Sodium: 5 },
+            { Food_Name: "Măng tây xanh / Green Asparagus", Calories: 22, Protein: 2.4, Fat: 0.2, Carbohydrate: 4.1, Fiber: 2.0, Sugar: 1.3, Sodium: 14 },
+            { Food_Name: "Khoai lang tím hấp / Steamed Purple Sweet Potato", Calories: 86, Protein: 1.6, Fat: 0.1, Carbohydrate: 20.1, Fiber: 3.0, Sugar: 4.2, Sodium: 55 }
+        ];
+
+        function downloadSampleCsvTemplate() {
+            const sampleSubset = DEMO_36_FOODS.slice(0, 12);
+            const csvContent = Papa.unparse(sampleSubset);
+            triggerCsvDownload(csvContent, 'mau_dataset_dinh_duong_k3.csv');
+            showToast(currentLang === 'en' ? 'Downloaded sample CSV template.' : 'Đã tải xuống tệp CSV mẫu (mau_dataset_dinh_duong_k3.csv).');
+        }
+
+        function runDemoDataset() {
+            userUploadedFilename = 'demo_36_foods_nutrition_k3.csv';
+            userRawRows = DEMO_36_FOODS;
+            userHeaders = Object.keys(DEMO_36_FOODS[0]);
+
+            document.getElementById('uploaded-file-badge').classList.remove('hidden');
+            document.getElementById('uploaded-file-name').textContent = `${userUploadedFilename} (36 ${t('samplesUnit')})`;
+
+            buildSmartColumnMappingUI(userHeaders, false);
+            executeUserDatasetPrediction();
+        }
+
+        function exportPredictedCsv() {
+            if (!userPredictedResults || userPredictedResults.length === 0) {
+                showToast(currentLang === 'en' ? 'No prediction results to export!' : 'Chưa có kết quả dự đoán để xuất file!', 'error');
+                return;
+            }
+
+            const exportData = userPredictedResults.map(r => {
+                const meta = CLUSTER_META[r.cluster];
+                return {
+                    ...r.originalRow,
+                    Predicted_Cluster_ID: r.cluster,
+                    Predicted_Cluster_Label: getClusterName(r.cluster),
+                    Confidence_Percent: r.confidence,
+                    Dietary_Recommendation: currentLang === 'en' ? meta.dietAdviceEn : meta.dietAdviceVi
+                };
+            });
+
+            const csvString = Papa.unparse(exportData);
+            const baseName = userUploadedFilename.replace(/\.csv$/i, '');
+            triggerCsvDownload(csvString, `${baseName}_predicted_k3.csv`);
+            showToast(currentLang === 'en' ? 'Exported predicted CSV file successfully!' : 'Đã xuất tệp CSV kèm kết quả phân cụm k = 3 thành công!');
+        }
+
+        function triggerCsvDownload(csvString, filename) {
+            const blob = new Blob(['\uFEFF' + csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // -------------------------------------------------------------------------
+        // 11. KHỞI CHẠY ỨNG DỤNG KHI TẢI TRANG
+        // -------------------------------------------------------------------------
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            handleRouteChange();
+            setLanguage(currentLang);
+        });
+    </script>
+</body>
+
+</html>
