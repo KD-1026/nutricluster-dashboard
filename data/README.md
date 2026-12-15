@@ -12,7 +12,7 @@ The original dataset contains 40,000 records and 24 columns.
 
 ## Cleaned dataset
 
-`cleaned_food_nutrition.csv` is the cleaned dataset produced for this project.
+`comprehensive_foods_usda_cleaned.csv` is the cleaned dataset produced for this project.
 
 - 40,000 rows
 - 12 columns
