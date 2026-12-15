@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nutritional Profile Analytics & Food Clustering Dashboard | Nguyễn Thị Khánh Đoan - UFM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #0b0f17;
+      --bg-surface: #131924;
+      --bg-surface-2: #1a2232;
+      --bg-input: #0e131d;
+      --border-color: rgba(226, 232, 240, 0.1);
+      --border-strong: rgba(226, 232, 240, 0.18);
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.32);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --violet: #8b5cf6;
+      --violet-bg: rgba(139, 92, 246, 0.14);
+
+      --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f8fafc;
+      --bg-input: #f8fafc;
+      --border-color: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* TOP NAVIGATION BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.6px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .brand-info h1 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .brand-info p {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--emerald);
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-surface-2);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, #10b981, #0891b2);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.28);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-switch {
+      display: flex;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* MAIN CONTAINER */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 28px 56px;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* HERO BANNER */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 16px;
+      padding: 22px 26px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .hero-text {
+      max-width: 860px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+
+    .hero-text h2 {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .hero-text p {
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #0891b2);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent, var(--emerald));
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* SECTION HEADERS */
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 28px 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .section-header h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--cyan-bg);
+      color: var(--cyan);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .section-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* GRID & CARDS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1080px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-head h4 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 290px;
+      width: 100%;
+    }
+
+    .chart-wrap.tall {
+      height: 340px;
+    }
+
+    /* INSIGHT CALLOUT */
+    .insight-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--emerald-bg);
+      border-left: 3px solid var(--emerald);
+      font-size: 12.5px;
+      color: var(--text-main);
+    }
+
+    .insight-box.cyan {
+      background: var(--cyan-bg);
+      border-left-color: var(--cyan);
+    }
+
+    .insight-box.amber {
+      background: var(--amber-bg);
+      border-left-color: var(--amber);
+    }
+
+    .insight-box.rose {
+      background: var(--rose-bg);
+      border-left-color: var(--rose);
+    }
+
+    /* SUB-TABS INSIDE CARDS */
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    /* TABLES */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      background: var(--bg-surface-2);
+      font-weight: 700;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    tbody tr:hover {
+      background: rgba(148, 163, 184, 0.05);
+    }
+
+    /* HEATMAP MATRIX */
+    .matrix-table th, .matrix-table td {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 8px 6px;
+    }
+
+    .matrix-table td.row-label {
+      text-align: left;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      background: var(--bg-surface-2);
+      white-space: nowrap;
+    }
+
+    /* CLUSTER BADGES */
+    .tag-c0 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--emerald-bg);
+      color: var(--emerald);
+    }
+
+    .tag-c1 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--cyan-bg);
+      color: var(--cyan);
+    }
+
+    .tag-c2 {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .tag-ok {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--emerald-bg);
+      color: var(--emerald);
+    }
+
+    .tag-warn {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--rose-bg);
+      color: var(--rose);
+    }
+
+    /* PIPELINE FLOW */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .pipe-step {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .pipe-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--cyan-bg);
+      padding: 2px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    .pipe-step h5 {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .pipe-step p {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* UPLOAD DROPZONE */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      background: var(--bg-surface-2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 20px;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--emerald);
+      background: var(--emerald-bg);
+    }
+
+    .dropzone h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .dropzone p {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .form-field input, .search-input, .select-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .search-input, .select-input {
+      font-family: var(--font-sans);
+    }
+
+    .form-field input:focus, .search-input:focus, .select-input:focus {
+      outline: none;
+      border-color: var(--emerald);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">DA</div>
+      <div class="brand-info">
+        <h1 data-i18n="brandTitle">Phân tích Hồ sơ Dinh dưỡng & Phân loại Thực phẩm</h1>
+        <p>Nguyễn Thị Khánh Đoan - UFM</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="mainNav">
+      <button class="nav-tab active" data-tab="overview" onclick="switchTab('overview', this)" data-i18n="tabOverview">📊 Tổng quan & Dữ liệu</button>
+      <button class="nav-tab" data-tab="eda" onclick="switchTab('eda', this)" data-i18n="tabEda">🥗 Khám phá Dinh dưỡng (EDA)</button>
+      <button class="nav-tab" data-tab="models" onclick="switchTab('models', this)" data-i18n="tabModels">🧠 Mô hình Phân cụm</button>
+      <button class="nav-tab" data-tab="strategy" onclick="switchTab('strategy', this)" data-i18n="tabStrategy">🎯 Hồ sơ Cụm & Khuyến nghị</button>
+      <button class="nav-tab" data-tab="predictor" onclick="switchTab('predictor', this)" data-i18n="tabPredictor">🚀 Dự đoán Cụm (CSV)</button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="lang-switch">
+        <button class="lang-btn active" id="btnLangVi" onclick="setLanguage('vi')">🇻🇳 VI</button>
+        <button class="lang-btn" id="btnLangEn" onclick="setLanguage('en')">🇬🇧 EN</button>
+      </div>
+      <button class="btn-ghost" id="btnTheme" onclick="toggleTheme()" data-i18n="btnLight">☀️ Sáng</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- =========================================================
+         TAB 1: EXECUTIVE OVERVIEW & DATA PIPELINE
+         ========================================================= -->
+    <section id="tab-overview" class="view-section active">
+      <div class="hero-banner">
+        <div class="hero-text">
+          <div class="hero-badge" data-i18n="heroBadge">DATA ANALYTICS PORTFOLIO • PYTHON & UNSUPERVISED ML</div>
+          <h2 data-i18n="heroTitle">Phân tích Hồ sơ Dinh dưỡng Thực phẩm & Mô hình Phân cụm Hỗ trợ Kiểm soát Cân nặng</h2>
+          <p data-i18n="heroDesc">
+            Khai phá 40.000 thực phẩm từ bộ dữ liệu Global Food and Nutrition Database 2026 (USDA FoodData Central) trên 8 chỉ tiêu dinh dưỡng cốt lõi. Kết hợp thống kê phi tham số, phân tích đồng xuất hiện vượt mốc P75 và học máy không giám sát (K-Means & BIRCH) để phân vùng thực phẩm phục vụ lựa chọn dinh dưỡng khoa học.
+          </p>
+        </div>
+        <button class="btn-primary" onclick="switchTab('predictor', document.querySelector('[data-tab=predictor]'))" data-i18n="heroCta">
+          🤖 Mở Công cụ Dự đoán CSV
+        </button>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent: #10b981;">
+          <div class="kpi-label" data-i18n="kpi1Label">Quy mô Tập dữ liệu</div>
+          <div class="kpi-val">40,000</div>
+          <div class="kpi-sub" data-i18n="kpi1Sub">24 cột gốc → 12 cột sạch • 0 dòng trùng</div>
+        </div>
+        <div class="kpi-card" style="--accent: #06b6d4;">
+          <div class="kpi-label" data-i18n="kpi2Label">Chuẩn hóa Nhóm thực phẩm</div>
+          <div class="kpi-val">8,527</div>
+          <div class="kpi-sub" data-i18n="kpi2Sub">Bản ghi chuyển từ Other sang 8 nhóm chuẩn</div>
+        </div>
+        <div class="kpi-card" style="--accent: #8b5cf6;">
+          <div class="kpi-label" data-i18n="kpi3Label">Mô hình Tối ưu (K-Means)</div>
+          <div class="kpi-val">k = 3</div>
+          <div class="kpi-sub" data-i18n="kpi3Sub">Silhouette 0.264 • Đồng thuận BIRCH 96.2%</div>
+        </div>
+        <div class="kpi-card" style="--accent: #f59e0b;">
+          <div class="kpi-label" data-i18n="kpi4Label">Độ bền & Nhất quán Test</div>
+          <div class="kpi-val">ARI 0.893</div>
+          <div class="kpi-sub" data-i18n="kpi4Sub">NMI 0.859 trên 8,000 mẫu kiểm thử</div>
+        </div>
+      </div>
+
+      <!-- DATA PIPELINE STEPS -->
+      <div class="section-header">
+        <h3><span class="pill-tag" data-i18n="pipeTag">DATA PIPELINE</span> <span data-i18n="pipeTitle">Quy trình Tiền xử lý, Kỹ thuật Đặc trưng & Kiểm soát Rò rỉ Dữ liệu</span></h3>
+        <span class="section-meta" data-i18n="pipeMeta">Hold-out 80/20 (Train: 32,000 | Test: 8,000) • Random State = 42</span>
+      </div>
+
+      <div class="pipeline-grid" id="pipelineGrid"></div>
+
+      <!-- TABLE: DESCRIPTIVE STATS & CLEANING SUMMARY -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="tblCleanTitle">Tổng hợp Kết quả Làm sạch & Biến đổi Đặc trưng</h4>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thStep">Giai đoạn xử lý</th>
+                  <th data-i18n="thAction">Kỹ thuật áp dụng</th>
+                  <th data-i18n="thOutcome">Kết quả ghi nhận</th>
+                </tr>
+              </thead>
+              <tbody id="cleaningTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="chartSkewTitle">Hiệu quả Nén Độ lệch (Skewness) qua Phép biến đổi log1p</h4>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="skewChart"></canvas>
+          </div>
+          <div class="insight-box cyan" data-i18n="skewInsight">
+            <strong>Insight kỹ thuật:</strong> Các chỉ tiêu gốc lệch phải cực mạnh (Natri 119.23, Đường 101.93). Biến đổi <code>ln(1 + x)</code> đưa 7/8 biến về khoảng |skew| &lt; 1 mà không xóa bỏ các thực phẩm giàu năng lượng hợp lệ.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: NUTRITIONAL EDA & FOOD GROUPS
+         ========================================================= -->
+    <section id="tab-eda" class="view-section">
+      <div class="section-header" style="margin-top: 0;">
+        <h3><span class="pill-tag" data-i18n="edaTag1">EDA • PART 1</span> <span data-i18n="edaTitle1">Phân bố Dinh dưỡng, Cơ cấu Năng lượng N1–N4 & Tương quan Spearman</span></h3>
+        <span class="section-meta" data-i18n="edaMeta1">Đơn vị chuẩn hóa: trên 100 g / 100 ml</span>
+      </div>
+
+      <!-- DESCRIPTIVE STATS TABLE -->
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-head">
+          <h4 data-i18n="descTableTitle">Thống kê Mô tả Phi tham số 8 Chỉ tiêu Dinh dưỡng (n = 40,000)</h4>
+          <span class="section-meta" data-i18n="descTableNote">Dùng Trung vị & IQR để kháng nhiễu ngoại lai</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thNutrient">Chỉ tiêu dinh dưỡng</th>
+                <th class="num">Q1 (25%)</th>
+                <th class="num" data-i18n="thMedian">Trung vị (P50)</th>
+                <th class="num">Q3 (75%)</th>
+                <th class="num">P99</th>
+                <th class="num" data-i18n="thValidN">Mẫu hợp lệ</th>
+                <th class="num" data-i18n="thZeroPct">Tỷ lệ = 0 (%)</th>
+                <th class="num" data-i18n="thMissingPct">Khuyết thiếu (%)</th>
+              </tr>
+            </thead>
+            <tbody id="descStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- N1-N4 MACRO STRUCTURE -->
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="macroChartTitle">Cơ cấu Nguồn Năng lượng theo 4 Nhóm Tứ phân vị (N1–N4)</h4>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="macroEnergyChart"></canvas>
+          </div>
+          <div class="insight-box" data-i18n="macroInsight">
+            <strong>Phát hiện chính:</strong> Nhóm <strong>N2 (85–250 kcal)</strong> đạt tỷ trọng <em>Protein cao nhất (27.4%)</em> — vùng tối ưu tìm nguồn đạm. Hai nhóm cao năng lượng phân hóa rõ: <strong>N3 (250–404 kcal)</strong> thiên về <em>Carbohydrate (57.9%)</em>, trong khi <strong>N4 (&gt;404 kcal)</strong> thiên về <em>Chất béo (52.3%)</em> với trung vị béo bão hòa 7.1 g.
+          </div>
+        </div>
+
+        <!-- SPEARMAN CORRELATION HEATMAP -->
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="corrTitle">Ma trận Tương quan Hạng Spearman (ρ) giữa 8 Chỉ tiêu</h4>
+          </div>
+          <div class="table-wrap">
+            <table class="matrix-table" id="spearmanMatrixTable"></table>
+          </div>
+          <div class="insight-box amber" data-i18n="corrInsight">
+            <strong>Hệ quả phân tích:</strong> Chất béo &amp; Béo bão hòa tương quan rất chặt (<strong>ρ = +0.88</strong>). Carbohydrate tương quan với Đường (<strong>+0.64</strong>) và Chất xơ (<strong>+0.57</strong>), nhưng Đường và Xơ gần như độc lập (<strong>+0.23</strong>). Natri biến thiên độc lập với Năng lượng (<strong>+0.22</strong>) và Carb (<strong>+0.03</strong>).
+          </div>
+        </div>
+      </div>
+
+      <!-- PART 2: 9 FOOD GROUPS & P75 CO-OCCURRENCE -->
+      <div class="section-header">
+        <h3><span class="pill-tag" data-i18n="edaTag2">EDA • PART 2</span> <span data-i18n="edaTitle2">So sánh Hồ sơ 9 Nhóm Thực phẩm & Cộng hưởng Chỉ tiêu Vượt mốc P75</span></h3>
+        <span class="section-meta" data-i18n="edaMeta2">Ngưỡng P75: Đường &gt; 15.0g | Béo BH &gt; 5.62g | Natri &gt; 506mg</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- FOOD GROUP MEDIANS INTERACTIVE CHART -->
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="groupChartTitle">So sánh Trung vị & Quy mô 9 Nhóm Thực phẩm</h4>
+            <div class="seg-group">
+              <button class="seg-btn active" id="btnGrpKcal" onclick="switchGroupMetric('kcal', this)" data-i18n="segKcal">Kcal &amp; Protein</button>
+              <button class="seg-btn" id="btnGrpRisk" onclick="switchGroupMetric('risk', this)" data-i18n="segRisk">Đường, Xơ &amp; Béo BH</button>
+              <button class="seg-btn" id="btnGrpSize" onclick="switchGroupMetric('size', this)" data-i18n="segSize">Quy mô mẫu</button>
+            </div>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="foodGroupChart"></canvas>
+          </div>
+          <div class="insight-box" data-i18n="groupInsight">
+            <strong>So sánh đắt giá:</strong> <em>Seafood</em> và <em>Meat &amp; Poultry</em> có protein trung vị tương đương (<strong>19.0g vs 19.2g</strong>), nhưng <em>Seafood</em> chỉ chứa <strong>115 kcal</strong> (giảm 51% năng lượng) và <strong>0.2g béo bão hòa</strong> (giảm 94%) — tương đương 16.5g protein / 100 kcal.
+          </div>
+        </div>
+
+        <!-- P75 MULTI-RISK STACKED BAR -->
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="p75ChartTitle">Tỷ lệ Số chỉ tiêu Cùng vượt Mốc P75 theo Nhóm (n = 31,992)</h4>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="p75StackedChart"></canvas>
+          </div>
+          <div class="insight-box rose" data-i18n="p75Insight">
+            <strong>Cảnh báo đa rủi ro (mốc kỳ vọng độc lập = 15.6%):</strong> <em>Snacks &amp; Sweets</em> có <strong>38.0%</strong> sản phẩm vượt ≥ 2 chỉ tiêu (31.5% cặp <em>Đường + Béo BH</em>). <em>Dairy</em> phân cực mạnh với <strong>36.0%</strong> vượt ≥ 2 chỉ tiêu (23.6% cặp <em>Béo BH + Natri</em>). Nhóm <em>Other</em> (gia vị, nước sốt) dẫn đầu cặp <em>Đường + Natri</em> tới <strong>10.2%</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: CLUSTERING MODELS (K-MEANS & BIRCH)
+         ========================================================= -->
+    <section id="tab-models" class="view-section">
+      <div class="section-header" style="margin-top: 0;">
+        <h3><span class="pill-tag" data-i18n="modTag">UNSUPERVISED ML</span> <span data-i18n="modTitle">Khảo sát Tham số, Đối chiếu K-Means & BIRCH và Kiểm định Độ bền</span></h3>
+        <span class="section-meta" data-i18n="modMeta">Train: 32,000 mẫu • Test: 8,000 mẫu • PCA 2D giải thích 60.7% phương sai</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- K SELECTION CHART -->
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="kChartTitle">Đánh giá Số cụm k = 2..8 cho K-Means trên Tập Train</h4>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="kSelectionChart"></canvas>
+          </div>
+          <div class="insight-box" data-i18n="kInsight">
+            <strong>Quyết định chọn k = 3:</strong> Tại <code>k = 3</code>, hệ số Silhouette đạt đỉnh <strong>0.264</strong> (cao hơn k=2 là 0.254 và k=4 là 0.257), đồng thời tạo điểm gập rõ nét trên đường Inertia (giảm từ 188,176 xuống ~148,500). Mức Silhouette ~0.26 phản ánh 3 vùng hồ sơ dinh dưỡng tiếp giáp thay vì tách rời tuyệt đối.
+          </div>
+        </div>
+
+        <!-- BIRCH THRESHOLD & MODEL COMPARISON -->
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="birchChartTitle">Khảo sát Threshold của BIRCH (k = 3) trên Tập Train</h4>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="birchThresholdChart"></canvas>
+          </div>
+          <div class="insight-box cyan" data-i18n="birchInsight">
+            <strong>Vai trò của BIRCH:</strong> Chỉ tại <code>threshold = 2.75</code>, BIRCH mới hình thành 3 cụm con cân đối (cụm nhỏ nhất 28.1%), đạt Silhouette <strong>0.260</strong> và <strong>ARI = 0.900</strong> so với K-Means. Khi T = 3.0, BIRCH sụp xuống còn 2 cụm. Do đó, <strong>K-Means</strong> được chọn làm mô hình diễn giải chính, còn <strong>BIRCH</strong> đóng vai trò kiểm chứng độc lập.
+          </div>
+        </div>
+      </div>
+
+      <!-- MODEL BENCHMARK & CONFUSION MATRIX -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="benchTitle">Bảng Đối chiếu Hiệu năng & Độ bền Hai Mô hình</h4>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thModel">Mô hình / Phép thử</th>
+                  <th class="num" data-i18n="thClusters">Số cụm</th>
+                  <th class="num">Silhouette</th>
+                  <th class="num">Davies–Bouldin</th>
+                  <th class="num">ARI</th>
+                  <th class="num">NMI</th>
+                </tr>
+              </thead>
+              <tbody id="modelBenchmarkBody"></tbody>
+            </table>
+          </div>
+          <div class="insight-box amber" data-i18n="robustInsight">
+            <strong>Kiểm định độ bền (Complete-Case n = 24,601):</strong> Khi loại bỏ toàn bộ bản ghi khuyết thiếu và huấn luyện lại, <strong>K-Means</strong> vẫn giữ vững cấu trúc <strong>3 cụm</strong> với <strong>ARI = 0.884</strong>, chứng minh 3 vùng dinh dưỡng không phải hệ quả của việc điền trung vị. Ngược lại, BIRCH sụp xuống 2 cụm (ARI = 0.436).
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="crossTitle">Ma trận Đối chiếu Nhãn K-Means vs BIRCH trên Tập Test (n = 8,000)</h4>
+          </div>
+          <div class="table-wrap">
+            <table class="matrix-table" id="crossModelTable"></table>
+          </div>
+          <div class="insight-box" data-i18n="crossInsight">
+            <strong>Đồng thuận 96.2% (7,699 / 8,000 mẫu):</strong> Cụm 0 K-Means khớp 98.2% với Cụm 1 BIRCH; Cụm 1 K-Means khớp 100% với Cụm 2 BIRCH; Cụm 2 K-Means khớp 91.9% với Cụm 0 BIRCH. Chỉ 301 mẫu (3.8%) nằm ở vùng ranh giới giao thoa giữa nhóm <em>Protein cao</em> và <em>Năng lượng, carb cao</em>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: CLUSTER PROFILES & WEIGHT MANAGEMENT STRATEGY
+         ========================================================= -->
+    <section id="tab-strategy" class="view-section">
+      <div class="section-header" style="margin-top: 0;">
+        <h3><span class="pill-tag" data-i18n="strTag">ACTIONABLE INSIGHTS</span> <span data-i18n="strTitle">Giải mã Hồ sơ 3 Cụm Dinh dưỡng & Chiến lược Kiểm soát Cân nặng</span></h3>
+        <span class="section-meta" data-i18n="strMeta">Nguồn tham chiếu định hướng dựa trên giá trị trên 100 g / 100 ml</span>
+      </div>
+
+      <!-- 3 CLUSTER CARDS -->
+      <div class="grid-3" id="clusterCardsGrid"></div>
+
+      <!-- CLUSTER COMPARISON CHART & CENTROID EXAMPLES -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="clusterProfileChartTitle">So sánh Trung vị Dinh dưỡng & Rủi ro P75 của 3 Cụm</h4>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="clusterProfileChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="centroidTableTitle">Thực phẩm Điển hình Gần Tâm Cụm Nhất (Centroid Exemplars)</h4>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thCluster">Cụm</th>
+                  <th data-i18n="thFoodName">Tên thực phẩm</th>
+                  <th class="num">Kcal</th>
+                  <th class="num">Prot (g)</th>
+                  <th class="num">Fat (g)</th>
+                  <th class="num">Carb (g)</th>
+                  <th class="num">Sugar (g)</th>
+                </tr>
+              </thead>
+              <tbody id="centroidExamplesBody"></tbody>
+            </table>
+          </div>
+          <div class="insight-box amber" data-i18n="centroidInsight">
+            <strong>Lưu ý thực tiễn từ các mẫu gần tâm:</strong> Thực phẩm điển hình của Cụm 1 (trứng vịt, trứng ngỗng) chứa 13.3–14.2g chất béo, nên muốn lấy đạm nạc cần lọc thêm nhóm <em>Seafood</em>. Tương tự, nước ép trái cây ở Cụm 0 tuy chỉ 36–50 kcal nhưng vẫn chứa 6.8–8.1g đường.
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 PRACTICAL SCENARIOS -->
+      <div class="section-header">
+        <h3><span class="pill-tag" data-i18n="scenTag">APPLIED SCENARIOS</span> <span data-i18n="scenTitle">Vận dụng Kết quả Phân cụm theo Từng Mục tiêu Kiểm soát Cân nặng</span></h3>
+      </div>
+      <div class="grid-2" id="scenariosGrid"></div>
+    </section>
+
+    <!-- =========================================================
+         TAB 5: LIVE CSV DATASET PREDICTOR & SIMULATOR
+         ========================================================= -->
+    <section id="tab-predictor" class="view-section">
+      <div class="hero-banner">
+        <div class="hero-text">
+          <div class="hero-badge" data-i18n="predBadge">LIVE IN-BROWSER ML ENGINE • K-MEANS + BIRCH + P75</div>
+          <h2 data-i18n="predTitle">Công cụ Dự đoán Số cụm & Đánh giá Rủi ro Dinh dưỡng từ Dataset Upload (CSV)</h2>
+          <p data-i18n="predDesc">
+            Tải lên tệp CSV bất kỳ chứa các chỉ tiêu dinh dưỡng trên 100 g (<code>calories</code>, <code>protein_g</code>, <code>fat_g</code>, <code>carbs_g</code>, <code>fiber_g</code>, <code>sugar_g</code>, <code>saturated_fat_g</code>, <code>sodium_mg</code>). Hệ thống tự động áp dụng đúng pipeline của nghiên cứu (điền trung vị Train → biến đổi <code>log1p</code> → chuẩn hóa <code>StandardScaler</code> → gán cụm <code>K-Means</code> &amp; đối chiếu <code>BIRCH</code>).
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-ghost" onclick="downloadSampleCsv()" data-i18n="btnDownloadSample">⬇️ Tải file CSV mẫu</button>
+          <button class="btn-primary" onclick="loadDemoDataset()" data-i18n="btnLoadDemo">⚡ Chạy thử 15 thực phẩm mẫu</button>
+        </div>
+      </div>
+
+      <!-- DROPZONE -->
+      <div class="dropzone" id="csvDropzone" onclick="document.getElementById('csvFileInput').click()">
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none" onchange="handleFileSelect(event)" />
+        <div style="font-size: 32px; margin-bottom: 8px;">📂</div>
+        <h3 data-i18n="dropTitle">Kéo thả tệp CSV dữ liệu thực phẩm vào đây hoặc nhấn để chọn tệp</h3>
+        <p data-i18n="dropSub">Hỗ trợ tệp đã làm sạch (2421001786_NguyenThiKhanhDoan_Nhom3.csv), tệp gốc USDA Kaggle hoặc bảng dinh dưỡng tùy chỉnh (xử lý trực tiếp trên trình duyệt, bảo mật 100%).</p>
+        <span class="btn-primary" style="pointer-events:none;" data-i18n="btnChooseFile">📁 Chọn tệp .CSV từ máy tính</span>
+      </div>
+
+      <!-- BATCH PREDICTION RESULTS (HIDDEN UNTIL DATA LOADED) -->
+      <div id="batchResultsPanel" style="display:none;">
+        <div class="section-header">
+          <h3><span class="pill-tag" data-i18n="resTag">PREDICTION RESULTS</span> <span id="batchResultHeading">Kết quả Phân cụm Dataset</span></h3>
+          <button class="btn-primary" onclick="exportPredictedCsv()" data-i18n="btnExportCsv">💾 Xuất kết quả dự đoán (.CSV)</button>
+        </div>
+
+        <div class="kpi-grid" id="batchKpiGrid"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h4 data-i18n="batchDistTitle">Phân bổ Số lượng Thực phẩm theo 3 Cụm</h4>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="batchClusterChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h4 data-i18n="batchPcaTitle">Bản đồ Chiếu PCA 2D các Thực phẩm Vừa Dự đoán</h4>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="batchPcaChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- DATA TABLE WITH SEARCH & FILTER -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-head">
+            <h4 data-i18n="batchTableTitle">Chi tiết Dự đoán Từng Thực phẩm (K-Means + Đối chiếu BIRCH + Cảnh báo P75)</h4>
+          </div>
+          <div class="toolbar-row">
+            <input type="text" id="predSearchInput" class="search-input" style="max-width: 320px;" placeholder="Tìm kiếm tên thực phẩm..." oninput="filterPredictions()" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="predClusterFilter" class="select-input" style="width:auto;" onchange="filterPredictions()">
+                <option value="all" data-i18n="optAllClusters">Tất cả các cụm (0, 1, 2)</option>
+                <option value="0" data-i18n="optC0">Cụm 0: Năng lượng thấp</option>
+                <option value="1" data-i18n="optC1">Cụm 1: Protein cao</option>
+                <option value="2" data-i18n="optC2">Cụm 2: Năng lượng, carb cao</option>
+              </select>
+              <select id="predRiskFilter" class="select-input" style="width:auto;" onchange="filterPredictions()">
+                <option value="all" data-i18n="optAllRisk">Mọi mức P75</option>
+                <option value="0" data-i18n="optSafe">An toàn (0 chỉ tiêu vượt P75)</option>
+                <option value="2" data-i18n="optHighRisk">Đa rủi ro (≥ 2 chỉ tiêu vượt P75)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-i18n="thFoodName">Tên thực phẩm</th>
+                  <th data-i18n="thPredCluster">Cụm K-Means</th>
+                  <th data-i18n="thBirchCheck">Đối chiếu BIRCH</th>
+                  <th class="num">Kcal</th>
+                  <th class="num">Prot (g)</th>
+                  <th class="num">Fat (g)</th>
+                  <th class="num">Carb (g)</th>
+                  <th class="num">Sugar (g)</th>
+                  <th class="num">SatFat (g)</th>
+                  <th class="num">Sodium (mg)</th>
+                  <th data-i18n="thP75Status">Cảnh báo P75</th>
+                  <th data-i18n="thAdvice">Gợi ý kiểm soát cân nặng</th>
+                </tr>
+              </thead>
+              <tbody id="predTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="toolbar-row" style="margin-top: 12px; margin-bottom: 0;">
+            <span id="pageInfoText" style="font-size: 12px; color: var(--text-sub);"></span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-ghost" id="btnPrevPage" onclick="changePage(-1)" data-i18n="btnPrev">← Trang trước</button>
+              <button class="btn-ghost" id="btnNextPage" onclick="changePage(1)" data-i18n="btnNext">Trang sau →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SINGLE FOOD SIMULATOR -->
+      <div class="section-header">
+        <h3><span class="pill-tag" data-i18n="simTag">SINGLE FOOD SIMULATOR</span> <span data-i18n="simTitle">Kiểm tra Nhanh 1 Thực phẩm Bất kỳ (nhập giá trị trên 100 g / 100 ml)</span></h3>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h4 data-i18n="simInputTitle">Nhập Thông số Dinh dưỡng (trên 100 g)</h4>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-ghost" onclick="fillPreset('melon')" data-i18n="preMelon">🍈 Dưa lưới</button>
+              <button class="btn-ghost" onclick="fillPreset('salmon')" data-i18n="preSalmon">🐟 Cá hồi</button>
+              <button class="btn-ghost" onclick="fillPreset('oats')" data-i18n="preOats">🌾 Yến mạch</button>
+              <button class="btn-ghost" onclick="fillPreset('cookie')" data-i18n="preCookie">🍪 Bánh quy</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field" style="grid-column: span 2;">
+              <label data-i18n="lblFoodName">Tên thực phẩm</label>
+              <input type="text" id="in_name" style="font-family: var(--font-sans);" value="Atlantic Salmon (Raw)" />
+            </div>
+            <div class="form-field">
+              <label>Calories (kcal)</label>
+              <input type="number" step="any" id="in_calories" value="208" />
+            </div>
+            <div class="form-field">
+              <label>Protein (g)</label>
+              <input type="number" step="any" id="in_protein" value="20.4" />
+            </div>
+            <div class="form-field">
+              <label>Fat (g)</label>
+              <input type="number" step="any" id="in_fat" value="13.4" />
+            </div>
+            <div class="form-field">
+              <label>Carbs (g)</label>
+              <input type="number" step="any" id="in_carbs" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Fiber (g)</label>
+              <input type="number" step="any" id="in_fiber" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Sugar (g)</label>
+              <input type="number" step="any" id="in_sugar" value="0" />
+            </div>
+            <div class="form-field">
+              <label>Sat. Fat (g)</label>
+              <input type="number" step="any" id="in_satfat" value="3.1" />
+            </div>
+            <div class="form-field">
+              <label>Sodium (mg)</label>
+              <input type="number" step="any" id="in_sodium" value="59" />
+            </div>
+          </div>
+
+          <button class="btn-primary" style="justify-content:center;" onclick="runSinglePrediction()" data-i18n="btnClassifyNow">
+            🔍 Phân loại Cụm Ngay
+          </button>
+        </div>
+
+        <div class="card" id="singleResultCard"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span><strong>Nguyễn Thị Khánh Đoan - UFM</strong> • Data Analytics &amp; Machine Learning Portfolio</span>
+      <span data-i18n="footerNote">Nguồn dữ liệu: Global Food and Nutrition Database 2026 (USDA FoodData Central, n = 40,000)</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =====================================================================
+       1. EXACT TRAINED MODEL PARAMETERS & EMPIRICAL DATASET CONSTANTS
+       ===================================================================== */
+    const MODEL_PARAMS = {
+      features: ["calories", "protein_g", "fat_g", "carbs_g", "fiber_g", "sugar_g", "saturated_fat_g", "sodium_mg"],
+      trainMedians: [250.0, 5.11, 4.46, 15.6, 1.0, 4.58, 1.67, 143.0],
+      scalerMean: [5.104664, 1.6417, 1.691091, 2.575765, 0.807956, 1.734715, 1.095558, 4.38123],
+      scalerScale: [1.456746, 1.157085, 1.389909, 1.505383, 0.798159, 1.327772, 0.97795, 2.390232],
+      kmeansCenters: [
+        [-0.819437, -0.944558, -1.033728, -0.055338, -0.303078, 0.204154, -0.716226, -0.563539],
+        [0.315014, 0.760599, 0.633504, -1.117862, -0.78727, -0.845234, 0.566377, 0.332297],
+        [0.570733, 0.393854, 0.563152, 0.795203, 0.811421, 0.367115, 0.305527, 0.315678]
+      ],
+      birchSubclusters: [
+        { kCluster: 1, center: [0.283253, 0.687526, 0.525235, -0.849681, -0.630463, -0.774024, 0.417888, 0.390413] },
+        { kCluster: 0, center: [-0.810171, -0.940605, -1.044607, -0.029709, -0.265953, 0.219628, -0.727772, -0.584514] },
+        { kCluster: 2, center: [0.626449, 0.388552, 0.65659, 0.835281, 0.888917, 0.488697, 0.408369, 0.276242] }
+      ],
+      pcaComponents: [
+        [0.473036, 0.411677, 0.536157, 0.121121, 0.179654, -0.00057, 0.43944, 0.281497],
+        [0.198507, -0.219093, -0.106093, 0.624764, 0.402709, 0.557441, -0.113309, -0.15891]
+      ],
+      p75: { sugar_g: 15.0, saturated_fat_g: 5.62, sodium_mg: 506.0 }
+    };
+
+    const REPORT_DATA = {
+      descStats: [
+        { key: "calories", vi: "Năng lượng (kcal)", en: "Calories (kcal)", q1: "85.0", med: "250.0", q3: "404.0", p99: "1,720.0", n: "39,538", zero: "2.59%", miss: "1.16%", skewBefore: 25.014, skewAfter: -1.745 },
+        { key: "protein_g", vi: "Protein (g)", en: "Protein (g)", q1: "0.42", med: "5.13", q3: "12.50", p99: "39.30", n: "39,747", zero: "22.64%", miss: "0.63%", skewBefore: 12.107, skewAfter: -0.151 },
+        { key: "fat_g", vi: "Chất béo (g)", en: "Total Fat (g)", q1: "0.00", med: "4.55", q3: "17.60", p99: "100.00", n: "39,713", zero: "25.95%", miss: "0.72%", skewBefore: 8.677, skewAfter: 0.148 },
+        { key: "carbs_g", vi: "Carbohydrate (g)", en: "Carbohydrates (g)", q1: "3.57", med: "15.60", q3: "51.80", p99: "96.80", n: "39,401", zero: "16.74%", miss: "1.50%", skewBefore: 66.330, skewAfter: -0.498 },
+        { key: "fiber_g", vi: "Chất xơ (g)", en: "Dietary Fiber (g)", q1: "0.00", med: "1.00", q3: "3.30", p99: "20.00", n: "33,725", zero: "41.01%", miss: "15.69%", skewBefore: 36.510, skewAfter: 0.718 },
+        { key: "sugar_g", vi: "Đường (g)", en: "Total Sugar (g)", q1: "0.00", med: "4.52", q3: "16.70", p99: "81.80", n: "35,739", zero: "26.47%", miss: "10.65%", skewBefore: 101.926, skewAfter: 0.205 },
+        { key: "saturated_fat_g", vi: "Chất béo bão hòa (g)", en: "Saturated Fat (g)", q1: "0.00", med: "1.67", q3: "6.08", p99: "29.00", n: "35,014", zero: "29.71%", miss: "12.46%", skewBefore: 6.600, skewAfter: 0.480 },
+        { key: "sodium_mg", vi: "Natri (mg)", en: "Sodium (mg)", q1: "16.0", med: "143.0", q3: "481.0", p99: "11,318.0", n: "39,383", zero: "14.56%", miss: "1.54%", skewBefore: 119.231, skewAfter: -0.506 }
+      ],
+      spearmanLabelsVi: ["Kcal", "Protein", "Fat", "Carbs", "Fiber", "Sugar", "Sat.Fat", "Sodium"],
+      spearmanLabelsEn: ["Kcal", "Protein", "Fat", "Carbs", "Fiber", "Sugar", "Sat.Fat", "Sodium"],
+      spearmanMatrix: [
+        [1.00,  0.34,  0.72,  0.43,  0.35,  0.24,  0.60,  0.22],
+        [0.34,  1.00,  0.48, -0.25, -0.05, -0.37,  0.43,  0.34],
+        [0.72,  0.48,  1.00,  0.01,  0.11, -0.04,  0.88,  0.27],
+        [0.43, -0.25,  0.01,  1.00,  0.57,  0.64, -0.05,  0.03],
+        [0.35, -0.05,  0.11,  0.57,  1.00,  0.23,  0.02,  0.05],
+        [0.24, -0.37, -0.04,  0.64,  0.23,  1.00,  0.04, -0.15],
+        [0.60,  0.43,  0.88, -0.05,  0.02,  0.04,  1.00,  0.23],
+        [0.22,  0.34,  0.27,  0.03,  0.05, -0.15,  0.23,  1.00]
+      ],
+      foodGroups: [
+        { name: "Snacks & Sweets", count: 7915, kcal: 431, prot: 5.0, fiber: 2.3, sugar: 23.3, satFat: 5.0, p0: 13.6, p1: 48.4, p2: 36.9, p3: 1.1 },
+        { name: "Grains", count: 3886, kcal: 353, prot: 9.1, fiber: 3.6, sugar: 3.6, satFat: 1.4, p0: 66.2, p1: 28.4, p2: 5.1, p3: 0.3 },
+        { name: "Meat & Poultry", count: 5377, kcal: 237, prot: 19.2, fiber: 0.0, sugar: 0.0, satFat: 3.6, p0: 47.2, p1: 35.8, p2: 16.8, p3: 0.2 },
+        { name: "Dairy", count: 5236, kcal: 215, prot: 7.4, fiber: 0.0, sugar: 4.5, satFat: 4.8, p0: 45.3, p1: 18.8, p2: 35.6, p3: 0.3 },
+        { name: "Other (Sauces/Mix)", count: 6994, kcal: 160, prot: 2.3, fiber: 1.0, sugar: 4.0, satFat: 1.2, p0: 46.1, p1: 34.9, p2: 17.8, p3: 1.2 },
+        { name: "Vegetables", count: 2819, kcal: 129, prot: 2.1, fiber: 2.0, sugar: 3.1, satFat: 0.3, p0: 78.5, p1: 17.6, p2: 3.8, p3: 0.1 },
+        { name: "Seafood", count: 1468, kcal: 115, prot: 19.0, fiber: 0.0, sugar: 0.0, satFat: 0.2, p0: 77.9, p1: 19.8, p2: 2.2, p3: 0.1 },
+        { name: "Fruits", count: 4289, kcal: 51, prot: 0.6, fiber: 1.5, sugar: 10.0, satFat: 0.0, p0: 72.2, p1: 26.2, p2: 1.5, p3: 0.1 },
+        { name: "Beverages", count: 2016, kcal: 33, prot: 0.0, fiber: 0.0, sugar: 5.4, satFat: 0.0, p0: 84.1, p1: 14.8, p2: 1.0, p3: 0.1 }
+      ],
+      kSweep: [
+        { k: 2, inertia: 188176, sil: 0.254, db: 1.512 },
+        { k: 3, inertia: 148520, sil: 0.264, db: 1.364 },
+        { k: 4, inertia: 129410, sil: 0.257, db: 1.381 },
+        { k: 5, inertia: 116890, sil: 0.249, db: 1.352 },
+        { k: 6, inertia: 107230, sil: 0.246, db: 1.331 },
+        { k: 7, inertia: 99410, sil: 0.244, db: 1.305 },
+        { k: 8, inertia: 92891, sil: 0.242, db: 1.290 }
+      ],
+      birchSweep: [
+        { t: "1.00", sub: 553, realK: 3, minPct: 15.6, sil: 0.180, db: 1.674, ari: 0.423 },
+        { t: "1.50", sub: 102, realK: 3, minPct: 6.5, sil: 0.166, db: 1.737, ari: 0.171 },
+        { t: "2.00", sub: 10, realK: 3, minPct: 1.9, sil: 0.210, db: 1.423, ari: 0.442 },
+        { t: "2.25", sub: 9, realK: 3, minPct: 1.8, sil: 0.228, db: 1.332, ari: 0.494 },
+        { t: "2.50", sub: 5, realK: 3, minPct: 3.1, sil: 0.232, db: 1.406, ari: 0.569 },
+        { t: "2.75", sub: 3, realK: 3, minPct: 28.1, sil: 0.260, db: 1.378, ari: 0.900 },
+        { t: "3.00", sub: 2, realK: 2, minPct: 41.0, sil: 0.255, db: 1.534, ari: 0.538 }
+      ],
+      centroidExamples: [
+        { c: 0, name: "Honeydew Melon (Fresh)", kcal: 36, prot: 0.5, fat: 0.1, carb: 9.1, sugar: 8.1 },
+        { c: 0, name: "Fruit Juice & Smoothie Blend", kcal: 46, prot: 0.4, fat: 0.1, carb: 11.2, sugar: 7.5 },
+        { c: 1, name: "Duck Egg (Whole, Raw)", kcal: 185, prot: 12.8, fat: 13.8, carb: 1.5, sugar: 0.9 },
+        { c: 1, name: "Turkey Baby Food Puree", kcal: 188, prot: 13.9, fat: 13.3, carb: 0.2, sugar: 0.0 },
+        { c: 2, name: "French Toast (Pan-Fried)", kcal: 308, prot: 8.2, fat: 12.4, carb: 38.5, sugar: 12.1 },
+        { c: 2, name: "Almond Banana Choco Bowl", kcal: 262, prot: 6.5, fat: 10.8, carb: 34.2, sugar: 11.4 }
+      ]
+    };
+
+    /* =====================================================================
+       2. COMPLETE BILINGUAL DICTIONARY (VI / EN)
+       ===================================================================== */
+    const I18N = {
+      vi: {
+        brandTitle: "Phân tích Hồ sơ Dinh dưỡng & Phân loại Thực phẩm",
+        tabOverview: "📊 Tổng quan & Dữ liệu",
+        tabEda: "🥗 Khám phá Dinh dưỡng (EDA)",
+        tabModels: "🧠 Mô hình Phân cụm",
+        tabStrategy: "🎯 Hồ sơ Cụm & Khuyến nghị",
+        tabPredictor: "🚀 Dự đoán Cụm (CSV)",
+        btnLight: "☀️ Sáng",
+        btnDark: "🌙 Tối",
+        heroBadge: "DATA ANALYTICS PORTFOLIO • PYTHON & UNSUPERVISED ML",
+        heroTitle: "Phân tích Hồ sơ Dinh dưỡng Thực phẩm & Mô hình Phân cụm Hỗ trợ Kiểm soát Cân nặng",
+        heroDesc: "Khai phá 40.000 thực phẩm từ bộ dữ liệu Global Food and Nutrition Database 2026 (USDA FoodData Central) trên 8 chỉ tiêu dinh dưỡng cốt lõi. Kết hợp thống kê phi tham số, phân tích đồng xuất hiện vượt mốc P75 và học máy không giám sát (K-Means & BIRCH) để phân vùng thực phẩm phục vụ lựa chọn dinh dưỡng khoa học.",
+        heroCta: "🤖 Mở Công cụ Dự đoán CSV",
+        kpi1Label: "Quy mô Tập dữ liệu",
+        kpi1Sub: "24 cột gốc → 12 cột sạch • 0 dòng trùng",
+        kpi2Label: "Chuẩn hóa Nhóm thực phẩm",
+        kpi2Sub: "Bản ghi chuyển từ Other sang 8 nhóm chuẩn",
+        kpi3Label: "Mô hình Tối ưu (K-Means)",
+        kpi3Sub: "Silhouette 0.264 • Đồng thuận BIRCH 96.2%",
+        kpi4Label: "Độ bền & Nhất quán Test",
+        kpi4Sub: "NMI 0.859 trên 8,000 mẫu kiểm thử",
+        pipeTag: "DATA PIPELINE",
+        pipeTitle: "Quy trình Tiền xử lý, Kỹ thuật Đặc trưng & Kiểm soát Rò rỉ Dữ liệu",
+        pipeMeta: "Hold-out 80/20 (Train: 32,000 | Test: 8,000) • Random State = 42",
+        tblCleanTitle: "Tổng hợp Kết quả Làm sạch & Biến đổi Đặc trưng",
+        thStep: "Giai đoạn xử lý",
+        thAction: "Kỹ thuật áp dụng",
+        thOutcome: "Kết quả ghi nhận",
+        chartSkewTitle: "Hiệu quả Nén Độ lệch (Skewness) qua Phép biến đổi log1p",
+        skewInsight: "<strong>Insight kỹ thuật:</strong> Các chỉ tiêu gốc lệch phải cực mạnh (Natri 119.23, Đường 101.93). Biến đổi <code>ln(1 + x)</code> đưa 7/8 biến về khoảng |skew| &lt; 1 mà không xóa bỏ các thực phẩm giàu năng lượng hợp lệ.",
+        edaTag1: "EDA • PART 1",
+        edaTitle1: "Phân bố Dinh dưỡng, Cơ cấu Năng lượng N1–N4 & Tương quan Spearman",
+        edaMeta1: "Đơn vị chuẩn hóa: trên 100 g / 100 ml",
+        descTableTitle: "Thống kê Mô tả Phi tham số 8 Chỉ tiêu Dinh dưỡng (n = 40,000)",
+        descTableNote: "Dùng Trung vị & IQR để kháng nhiễu ngoại lai",
+        thNutrient: "Chỉ tiêu dinh dưỡng",
+        thMedian: "Trung vị (P50)",
+        thValidN: "Mẫu hợp lệ",
+        thZeroPct: "Tỷ lệ = 0 (%)",
+        thMissingPct: "Khuyết thiếu (%)",
+        macroChartTitle: "Cơ cấu Nguồn Năng lượng theo 4 Nhóm Tứ phân vị (N1–N4)",
+        macroInsight: "<strong>Phát hiện chính:</strong> Nhóm <strong>N2 (85–250 kcal)</strong> đạt tỷ trọng <em>Protein cao nhất (27.4%)</em> — vùng tối ưu tìm nguồn đạm. Hai nhóm cao năng lượng phân hóa rõ: <strong>N3 (250–404 kcal)</strong> thiên về <em>Carbohydrate (57.9%)</em>, trong khi <strong>N4 (&gt;404 kcal)</strong> thiên về <em>Chất béo (52.3%)</em> với trung vị béo bão hòa 7.1 g.",
+        corrTitle: "Ma trận Tương quan Hạng Spearman (ρ) giữa 8 Chỉ tiêu",
+        corrInsight: "<strong>Hệ quả phân tích:</strong> Chất béo &amp; Béo bão hòa tương quan rất chặt (<strong>ρ = +0.88</strong>). Carbohydrate tương quan với Đường (<strong>+0.64</strong>) và Chất xơ (<strong>+0.57</strong>), nhưng Đường và Xơ gần như độc lập (<strong>+0.23</strong>). Natri biến thiên độc lập với Năng lượng (<strong>+0.22</strong>) và Carb (<strong>+0.03</strong>).",
+        edaTag2: "EDA • PART 2",
+        edaTitle2: "So sánh Hồ sơ 9 Nhóm Thực phẩm & Cộng hưởng Chỉ tiêu Vượt mốc P75",
+        edaMeta2: "Ngưỡng P75: Đường &gt; 15.0g | Béo BH &gt; 5.62g | Natri &gt; 506mg",
+        groupChartTitle: "So sánh Trung vị & Quy mô 9 Nhóm Thực phẩm",
+        segKcal: "Kcal & Protein",
+        segRisk: "Đường, Xơ & Béo BH",
+        segSize: "Quy mô mẫu",
+        groupInsight: "<strong>So sánh đắt giá:</strong> <em>Seafood</em> và <em>Meat &amp; Poultry</em> có protein trung vị tương đương (<strong>19.0g vs 19.2g</strong>), nhưng <em>Seafood</em> chỉ chứa <strong>115 kcal</strong> (giảm 51% năng lượng) và <strong>0.2g béo bão hòa</strong> (giảm 94%) — tương đương 16.5g protein / 100 kcal.",
+        p75ChartTitle: "Tỷ lệ Số chỉ tiêu Cùng vượt Mốc P75 theo Nhóm (n = 31,992)",
+        p75Insight: "<strong>Cảnh báo đa rủi ro (mốc kỳ vọng độc lập = 15.6%):</strong> <em>Snacks &amp; Sweets</em> có <strong>38.0%</strong> sản phẩm vượt ≥ 2 chỉ tiêu (31.5% cặp <em>Đường + Béo BH</em>). <em>Dairy</em> phân cực mạnh với <strong>36.0%</strong> vượt ≥ 2 chỉ tiêu (23.6% cặp <em>Béo BH + Natri</em>). Nhóm <em>Other</em> (gia vị, nước sốt) dẫn đầu cặp <em>Đường + Natri</em> tới <strong>10.2%</strong>.",
+        modTag: "UNSUPERVISED ML",
+        modTitle: "Khảo sát Tham số, Đối chiếu K-Means & BIRCH và Kiểm định Độ bền",
+        modMeta: "Train: 32,000 mẫu • Test: 8,000 mẫu • PCA 2D giải thích 60.7% phương sai",
+        kChartTitle: "Đánh giá Số cụm k = 2..8 cho K-Means trên Tập Train",
+        kInsight: "<strong>Quyết định chọn k = 3:</strong> Tại <code>k = 3</code>, hệ số Silhouette đạt đỉnh <strong>0.264</strong> (cao hơn k=2 là 0.254 và k=4 là 0.257), đồng thời tạo điểm gập rõ nét trên đường Inertia (giảm từ 188,176 xuống ~148,500). Mức Silhouette ~0.26 phản ánh 3 vùng hồ sơ dinh dưỡng tiếp giáp thay vì tách rời tuyệt đối.",
+        birchChartTitle: "Khảo sát Threshold của BIRCH (k = 3) trên Tập Train",
+        birchInsight: "<strong>Vai trò của BIRCH:</strong> Chỉ tại <code>threshold = 2.75</code>, BIRCH mới hình thành 3 cụm con cân đối (cụm nhỏ nhất 28.1%), đạt Silhouette <strong>0.260</strong> và <strong>ARI = 0.900</strong> so với K-Means. Khi T = 3.0, BIRCH sụp xuống còn 2 cụm. Do đó, <strong>K-Means</strong> được chọn làm mô hình diễn giải chính, còn <strong>BIRCH</strong> đóng vai trò kiểm chứng độc lập.",
+        benchTitle: "Bảng Đối chiếu Hiệu năng & Độ bền Hai Mô hình",
+        thModel: "Mô hình / Phép thử",
+        thClusters: "Số cụm",
+        robustInsight: "<strong>Kiểm định độ bền (Complete-Case n = 24,601):</strong> Khi loại bỏ toàn bộ bản ghi khuyết thiếu và huấn luyện lại, <strong>K-Means</strong> vẫn giữ vững cấu trúc <strong>3 cụm</strong> với <strong>ARI = 0.884</strong>, chứng minh 3 vùng dinh dưỡng không phải hệ quả của việc điền trung vị. Ngược lại, BIRCH sụp xuống 2 cụm (ARI = 0.436).",
+        crossTitle: "Ma trận Đối chiếu Nhãn K-Means vs BIRCH trên Tập Test (n = 8,000)",
+        crossInsight: "<strong>Đồng thuận 96.2% (7,699 / 8,000 mẫu):</strong> Cụm 0 K-Means khớp 98.2% với Cụm 1 BIRCH; Cụm 1 K-Means khớp 100% với Cụm 2 BIRCH; Cụm 2 K-Means khớp 91.9% với Cụm 0 BIRCH. Chỉ 301 mẫu (3.8%) nằm ở vùng ranh giới giao thoa giữa nhóm <em>Protein cao</em> và <em>Năng lượng, carb cao</em>.",
+        strTag: "ACTIONABLE INSIGHTS",
+        strTitle: "Giải mã Hồ sơ 3 Cụm Dinh dưỡng & Chiến lược Kiểm soát Cân nặng",
+        strMeta: "Nguồn tham chiếu định hướng dựa trên giá trị trên 100 g / 100 ml",
+        clusterProfileChartTitle: "So sánh Trung vị Dinh dưỡng & Rủi ro P75 của 3 Cụm",
+        centroidTableTitle: "Thực phẩm Điển hình Gần Tâm Cụm Nhất (Centroid Exemplars)",
+        thCluster: "Cụm",
+        thFoodName: "Tên thực phẩm",
+        centroidInsight: "<strong>Lưu ý thực tiễn từ các mẫu gần tâm:</strong> Thực phẩm điển hình của Cụm 1 (trứng vịt, trứng ngỗng) chứa 13.3–14.2g chất béo, nên muốn lấy đạm nạc cần lọc thêm nhóm <em>Seafood</em>. Tương tự, nước ép trái cây ở Cụm 0 tuy chỉ 36–50 kcal nhưng vẫn chứa 6.8–8.1g đường.",
+        scenTag: "APPLIED SCENARIOS",
+        scenTitle: "Vận dụng Kết quả Phân cụm theo Từng Mục tiêu Kiểm soát Cân nặng",
+        predBadge: "LIVE IN-BROWSER ML ENGINE • K-MEANS + BIRCH + P75",
+        predTitle: "Công cụ Dự đoán Số cụm & Đánh giá Rủi ro Dinh dưỡng từ Dataset Upload (CSV)",
+        predDesc: "Tải lên tệp CSV bất kỳ chứa các chỉ tiêu dinh dưỡng trên 100 g (<code>calories</code>, <code>protein_g</code>, <code>fat_g</code>, <code>carbs_g</code>, <code>fiber_g</code>, <code>sugar_g</code>, <code>saturated_fat_g</code>, <code>sodium_mg</code>). Hệ thống tự động áp dụng đúng pipeline của nghiên cứu (điền trung vị Train → biến đổi <code>log1p</code> → chuẩn hóa <code>StandardScaler</code> → gán cụm <code>K-Means</code> &amp; đối chiếu <code>BIRCH</code>).",
+        btnDownloadSample: "⬇️ Tải file CSV mẫu",
+        btnLoadDemo: "⚡ Chạy thử 15 thực phẩm mẫu",
+        dropTitle: "Kéo thả tệp CSV dữ liệu thực phẩm vào đây hoặc nhấn để chọn tệp",
+        dropSub: "Hỗ trợ tệp đã làm sạch (2421001786_NguyenThiKhanhDoan_Nhom3.csv), tệp gốc USDA Kaggle hoặc bảng dinh dưỡng tùy chỉnh (xử lý trực tiếp trên trình duyệt, bảo mật 100%).",
+        btnChooseFile: "📁 Chọn tệp .CSV từ máy tính",
+        resTag: "PREDICTION RESULTS",
+        btnExportCsv: "💾 Xuất kết quả dự đoán (.CSV)",
+        batchDistTitle: "Phân bổ Số lượng Thực phẩm theo 3 Cụm",
+        batchPcaTitle: "Bản đồ Chiếu PCA 2D các Thực phẩm Vừa Dự đoán",
+        batchTableTitle: "Chi tiết Dự đoán Từng Thực phẩm (K-Means + Đối chiếu BIRCH + Cảnh báo P75)",
+        searchPlaceholder: "Tìm kiếm tên thực phẩm...",
+        optAllClusters: "Tất cả các cụm (0, 1, 2)",
+        optC0: "Cụm 0: Năng lượng thấp",
+        optC1: "Cụm 1: Protein cao",
+        optC2: "Cụm 2: Năng lượng, carb cao",
+        optAllRisk: "Mọi mức P75",
+        optSafe: "An toàn (0 chỉ tiêu vượt P75)",
+        optHighRisk: "Đa rủi ro (≥ 2 chỉ tiêu vượt P75)",
+        thPredCluster: "Cụm K-Means",
+        thBirchCheck: "Đối chiếu BIRCH",
+        thP75Status: "Cảnh báo P75",
+        thAdvice: "Gợi ý kiểm soát cân nặng",
+        btnPrev: "← Trang trước",
+        btnNext: "Trang sau →",
+        simTag: "SINGLE FOOD SIMULATOR",
+        simTitle: "Kiểm tra Nhanh 1 Thực phẩm Bất kỳ (nhập giá trị trên 100 g / 100 ml)",
+        simInputTitle: "Nhập Thông số Dinh dưỡng (trên 100 g)",
+        preMelon: "🍈 Dưa lưới",
+        preSalmon: "🐟 Cá hồi",
+        preOats: "🌾 Yến mạch",
+        preCookie: "🍪 Bánh quy",
+        lblFoodName: "Tên thực phẩm",
+        btnClassifyNow: "🔍 Phân loại Cụm Ngay",
+        footerNote: "Nguồn dữ liệu: Global Food and Nutrition Database 2026 (USDA FoodData Central, n = 40,000)"
+      },
+      en: {
+        brandTitle: "Food Nutritional Profile Analysis & Classification",
+        tabOverview: "📊 Overview & Pipeline",
+        tabEda: "🥗 Nutritional EDA",
+        tabModels: "🧠 Clustering Models",
+        tabStrategy: "🎯 Cluster Profiles & Guide",
+        tabPredictor: "🚀 Live Predictor (CSV)",
+        btnLight: "☀️ Light",
+        btnDark: "🌙 Dark",
+        heroBadge: "DATA ANALYTICS PORTFOLIO • PYTHON & UNSUPERVISED ML",
+        heroTitle: "Food Nutritional Profile Analysis & Clustering Model for Weight Management",
+        heroDesc: "Exploratory and unsupervised machine learning study across 40,000 foods from the Global Food and Nutrition Database 2026 (USDA FoodData Central) over 8 core nutritional indicators. Combines non-parametric statistics, P75 multi-risk co-occurrence analysis, and K-Means / BIRCH clustering to guide evidence-based dietary decisions.",
+        heroCta: "🤖 Launch CSV Dataset Predictor",
+        kpi1Label: "Dataset Scale",
+        kpi1Sub: "24 raw cols → 12 clean cols • 0 duplicates",
+        kpi2Label: "Food Group Harmonization",
+        kpi2Sub: "Items reassigned from Other into 8 food groups",
+        kpi3Label: "Selected Model (K-Means)",
+        kpi3Sub: "Silhouette 0.264 • 96.2% BIRCH agreement",
+        kpi4Label: "Test Stability & Consistency",
+        kpi4Sub: "NMI 0.859 across 8,000 hold-out foods",
+        pipeTag: "DATA PIPELINE",
+        pipeTitle: "Preprocessing, Feature Engineering & Leakage-Free Validation Pipeline",
+        pipeMeta: "80/20 Hold-out Split (Train: 32,000 | Test: 8,000) • Random State = 42",
+        tblCleanTitle: "Data Cleaning & Feature Transformation Summary",
+        thStep: "Pipeline Stage",
+        thAction: "Applied Technique",
+        thOutcome: "Empirical Outcome",
+        chartSkewTitle: "Skewness Compression via log1p Transformation",
+        skewInsight: "<strong>Technical Insight:</strong> Raw nutritional variables are heavily right-skewed (Sodium 119.23, Sugar 101.93). Applying <code>ln(1 + x)</code> brings 7 of 8 features within |skew| &lt; 1 while retaining valid high-calorie foods.",
+        edaTag1: "EDA • PART 1",
+        edaTitle1: "Nutrient Distributions, N1–N4 Energy Structure & Spearman Correlations",
+        edaMeta1: "Standardized Basis: per 100 g / 100 ml",
+        descTableTitle: "Non-Parametric Descriptive Statistics of 8 Core Nutrients (n = 40,000)",
+        descTableNote: "Median & IQR reported for outlier resilience",
+        thNutrient: "Nutrient Indicator",
+        thMedian: "Median (P50)",
+        thValidN: "Valid Count",
+        thZeroPct: "Zero Share (%)",
+        thMissingPct: "Missing (%)",
+        macroChartTitle: "Macronutrient Energy Share across Energy Quartiles (N1–N4)",
+        macroInsight: "<strong>Key Finding:</strong> Quartile <strong>N2 (85–250 kcal)</strong> achieves the highest <em>Protein energy share (27.4%)</em>—the optimal zone for protein sourcing. High-energy quartiles diverge sharply: <strong>N3 (250–404 kcal)</strong> is <em>Carb-driven (57.9%)</em>, whereas <strong>N4 (&gt;404 kcal)</strong> is <em>Fat-driven (52.3%)</em> with a 7.1 g saturated fat median.",
+        corrTitle: "Spearman Rank Correlation Matrix (ρ) across 8 Nutrients",
+        corrInsight: "<strong>Analytical Takeaway:</strong> Total Fat and Saturated Fat co-move tightly (<strong>ρ = +0.88</strong>). Carbohydrates correlate with Sugar (<strong>+0.64</strong>) and Fiber (<strong>+0.57</strong>), yet Sugar and Fiber are nearly independent (<strong>+0.23</strong>). Sodium varies independently of Calories (<strong>+0.22</strong>) and Carbs (<strong>+0.03</strong>).",
+        edaTag2: "EDA • PART 2",
+        edaTitle2: "9 Food Group Profiles & Multi-Nutrient P75 Exceedance Co-Occurrence",
+        edaMeta2: "P75 Cutoffs: Sugar &gt; 15.0g | Sat. Fat &gt; 5.62g | Sodium &gt; 506mg",
+        groupChartTitle: "Median Profiles & Sample Scale across 9 Food Groups",
+        segKcal: "Kcal & Protein",
+        segRisk: "Sugar, Fiber & Sat.Fat",
+        segSize: "Sample Size",
+        groupInsight: "<strong>High-Value Comparison:</strong> <em>Seafood</em> and <em>Meat &amp; Poultry</em> deliver virtually identical median protein (<strong>19.0g vs 19.2g</strong>), yet <em>Seafood</em> contains only <strong>115 kcal</strong> (51% lower energy) and <strong>0.2g saturated fat</strong> (94% lower)—yielding 16.5g protein per 100 kcal.",
+        p75ChartTitle: "Share of Foods Exceeding P75 Cutoffs per Food Group (n = 31,992)",
+        p75Insight: "<strong>Multi-Risk Alert (independence baseline = 15.6%):</strong> <em>Snacks &amp; Sweets</em> sees <strong>38.0%</strong> of items exceed ≥ 2 cutoffs (31.5% <em>Sugar + Sat. Fat</em>). <em>Dairy</em> is polarized with <strong>36.0%</strong> exceeding ≥ 2 cutoffs (23.6% <em>Sat. Fat + Sodium</em>). <em>Other</em> (sauces/condiments) leads the <em>Sugar + Sodium</em> pair at <strong>10.2%</strong>.",
+        modTag: "UNSUPERVISED ML",
+        modTitle: "Hyperparameter Tuning, K-Means vs. BIRCH Comparison & Robustness Audit",
+        modMeta: "Train: 32,000 samples • Test: 8,000 samples • 2D PCA explains 60.7% variance",
+        kChartTitle: "K-Means Cluster Count Evaluation (k = 2..8) on Train Set",
+        kInsight: "<strong>Why k = 3 Was Selected:</strong> At <code>k = 3</code>, Silhouette peaks at <strong>0.264</strong> (outperforming k=2 at 0.254 and k=4 at 0.257) alongside a clear Inertia elbow (dropping from 188,176 to ~148,500). A ~0.26 Silhouette indicates three contiguous nutritional regions rather than isolated islands.",
+        birchChartTitle: "BIRCH Threshold Sensitivity Sweep (k = 3) on Train Set",
+        birchInsight: "<strong>Role of BIRCH:</strong> Only at <code>threshold = 2.75</code> does BIRCH yield 3 balanced subclusters (smallest cluster 28.1%), achieving Silhouette <strong>0.260</strong> and <strong>ARI = 0.900</strong> vs. K-Means. At T = 3.0, BIRCH collapses to 2 clusters. Thus, <strong>K-Means</strong> serves as the primary interpretable model while <strong>BIRCH</strong> acts as an independent validator.",
+        benchTitle: "Cross-Model Performance & Robustness Benchmark Table",
+        thModel: "Model / Validation Test",
+        thClusters: "Clusters",
+        robustInsight: "<strong>Complete-Case Robustness (n = 24,601):</strong> When retrained exclusively on records with all 8 nutrients present, <strong>K-Means</strong> preserves its <strong>3-cluster structure</strong> with <strong>ARI = 0.884</strong>, proving the clusters are not artifacts of median imputation. Conversely, BIRCH collapses to 2 clusters (ARI = 0.436).",
+        crossTitle: "K-Means vs. BIRCH Contingency Matrix on Hold-Out Test Set (n = 8,000)",
+        crossInsight: "<strong>96.2% Agreement (7,699 / 8,000 items):</strong> K-Means Cluster 0 aligns 98.2% with BIRCH Cluster 1; K-Means Cluster 1 aligns 100% with BIRCH Cluster 2; K-Means Cluster 2 aligns 91.9% with BIRCH Cluster 0. Only 301 items (3.8%) sit on the boundary between <em>High Protein</em> and <em>High Energy & Carb</em>.",
+        strTag: "ACTIONABLE INSIGHTS",
+        strTitle: "Decoding the 3 Nutritional Clusters & Weight Control Strategy",
+        strMeta: "Reference dietary guidance based on per 100 g / 100 ml profiles",
+        clusterProfileChartTitle: "Median Nutrient Profile & P75 Risk Exposure across 3 Clusters",
+        centroidTableTitle: "Representative Foods Nearest to Cluster Centroids (Exemplars)",
+        thCluster: "Cluster",
+        thFoodName: "Food Name",
+        centroidInsight: "<strong>Practical Caveat from Centroid Exemplars:</strong> Typical Cluster 1 items (duck/goose eggs) carry 13.3–14.2g fat, so lean protein seekers should filter specifically for <em>Seafood</em>. Similarly, Cluster 0 fruit juices have only 36–50 kcal yet contain 6.8–8.1g sugar.",
+        scenTag: "APPLIED SCENARIOS",
+        scenTitle: "Applying Cluster Insights to Specific Weight Management Goals",
+        predBadge: "LIVE IN-BROWSER ML ENGINE • K-MEANS + BIRCH + P75",
+        predTitle: "Live Cluster & Multi-Risk Predictor from Uploaded CSV Dataset",
+        predDesc: "Upload any CSV containing per-100g nutritional columns (<code>calories</code>, <code>protein_g</code>, <code>fat_g</code>, <code>carbs_g</code>, <code>fiber_g</code>, <code>sugar_g</code>, <code>saturated_fat_g</code>, <code>sodium_mg</code>). The engine executes the exact study pipeline (Train median imputation → <code>log1p</code> transform → <code>StandardScaler</code> → <code>K-Means</code> prediction &amp; <code>BIRCH</code> cross-check).",
+        btnDownloadSample: "⬇️ Download Sample CSV",
+        btnLoadDemo: "⚡ Run 15 Sample Foods",
+        dropTitle: "Drag & drop your food nutrition CSV file here or click to browse",
+        dropSub: "Supports the cleaned dataset (2421001786_NguyenThiKhanhDoan_Nhom3.csv), raw Kaggle USDA dataset, or custom tables (100% client-side execution).",
+        btnChooseFile: "📁 Choose .CSV File",
+        resTag: "PREDICTION RESULTS",
+        btnExportCsv: "💾 Export Predictions (.CSV)",
+        batchDistTitle: "Predicted Cluster Distribution in Uploaded Dataset",
+        batchPcaTitle: "2D PCA Projection of Uploaded Foods",
+        batchTableTitle: "Item-Level Predictions (K-Means + BIRCH Cross-Check + P75 Alerts)",
+        searchPlaceholder: "Search food name...",
+        optAllClusters: "All Clusters (0, 1, 2)",
+        optC0: "Cluster 0: Low Energy",
+        optC1: "Cluster 1: High Protein",
+        optC2: "Cluster 2: High Energy & Carb",
+        optAllRisk: "All P75 Risk Levels",
+        optSafe: "Clean (0 P75 exceedances)",
+        optHighRisk: "Multi-Risk (≥ 2 P75 exceedances)",
+        thPredCluster: "K-Means Cluster",
+        thBirchCheck: "BIRCH Cross-Check",
+        thP75Status: "P75 Risk Flags",
+        thAdvice: "Weight Control Guidance",
+        btnPrev: "← Previous",
+        btnNext: "Next →",
+        simTag: "SINGLE FOOD SIMULATOR",
+        simTitle: "Instant Single-Food Classifier (enter values per 100 g / 100 ml)",
+        simInputTitle: "Enter Nutrient Values (per 100 g)",
+        preMelon: "🍈 Honeydew",
+        preSalmon: "🐟 Salmon",
+        preOats: "🌾 Rolled Oats",
+        preCookie: "🍪 Cookie",
+        lblFoodName: "Food Name",
+        btnClassifyNow: "🔍 Classify Food Now",
+        footerNote: "Data Source: Global Food and Nutrition Database 2026 (USDA FoodData Central, n = 40,000)"
+      }
+    };
+
+    /* =====================================================================
+       3. STATE & CHART INSTANCES
+       ===================================================================== */
+    let currentLang = 'vi';
+    let currentGroupMetric = 'kcal';
+    let charts = {};
+    let predictedRows = [];
+    let filteredRows = [];
+    let currentPage = 1;
+    const pageSize = 10;
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.vi[key] || key;
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.getElementById('btnLangVi').classList.toggle('active', lang === 'vi');
+      document.getElementById('btnLangEn').classList.toggle('active', lang === 'en');
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.innerHTML = t(key);
+      });
+
+      document.getElementById('predSearchInput').placeholder = t('searchPlaceholder');
+      const themeBtn = document.getElementById('btnTheme');
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      themeBtn.textContent = isLight ? t('btnDark') : t('btnLight');
+
+      renderPipelineAndTables();
+      renderAllCharts();
+      renderStrategySection();
+      runSinglePrediction();
+      if (predictedRows.length > 0) {
+        renderBatchDashboard();
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      document.getElementById('btnTheme').textContent = next === 'light' ? t('btnDark') : t('btnLight');
+      renderAllCharts();
+      if (predictedRows.length > 0) renderBatchCharts();
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    /* =====================================================================
+       4. DYNAMIC TABLES & CARDS RENDERING (BILINGUAL)
+       ===================================================================== */
+    function renderPipelineAndTables() {
+      const isEn = currentLang === 'en';
+
+      // Pipeline steps
+      const steps = isEn ? [
+        { num: "STEP 01", title: "Schema & Group Harmonization", desc: "Cast 14 numeric columns; mapped 8,527 records from Other into 8 explicit food groups using food_category." },
+        { num: "STEP 02", title: "Integrity & Missing Audit", desc: "Verified 0 duplicate rows/IDs; converted 10 negative carbs_g entries to NaN; preserved 18,248 missing cells pre-split." },
+        { num: "STEP 03", title: "Outlier Compression (log1p)", desc: "Detected right-tail outliers via IQR and compressed scale using ln(1+x) without dropping valid high-energy foods." },
+        { num: "STEP 04", title: "Leakage-Free 80/20 Split", desc: "Fitted Train median imputer & StandardScaler strictly on 32,000 Train samples before transforming 8,000 Test samples." }
+      ] : [
+        { num: "BƯỚC 01", title: "Chuẩn hóa Kiểu & Nhóm Thực phẩm", desc: "Ép kiểu 14 cột số; điều chỉnh 8.527 bản ghi từ Other sang 8 nhóm chuẩn dựa theo danh mục food_category." },
+        { num: "BƯỚC 02", title: "Kiểm tra Trùng lặp & Khuyết thiếu", desc: "Xác nhận 0 dòng/mã trùng; chuyển 10 giá trị carbs_g âm thành NaN; giữ nguyên 18.248 ô thiếu trước chia Train/Test." },
+        { num: "BƯỚC 03", title: "Nén Ngoại lai bằng log1p", desc: "Nhận diện ngoại lai bằng IQR và nén thang đo bằng ln(1+x), bảo toàn các thực phẩm giàu năng lượng hợp lệ." },
+        { num: "BƯỚC 04", title: "Chia Train/Test Chống Rò rỉ", desc: "Học trung vị điền thiếu & StandardScaler duy nhất trên 32.000 mẫu Train rồi mới biến đổi 8.000 mẫu Test." }
+      ];
+
+      document.getElementById('pipelineGrid').innerHTML = steps.map(s => `
+        <div class="pipe-step">
+          <span class="pipe-num">${s.num}</span>
+          <h5>${s.title}</h5>
+          <p>${s.desc}</p>
+        </div>
+      `).join('');
+
+      // Cleaning table
+      const cleanRows = isEn ? [
+        ["Type Standardization", "pd.to_numeric() & title-case", "14 numeric columns; 9 clean food_type groups"],
+        ["Other Re-mapping", "food_category dictionary map", "8,527 moved out of Other (Other: 15,521 → 6,994)"],
+        ["Deduplication", "Full-row & fdc_id check", "0 duplicates found; 40,000 rows retained"],
+        ["Invalid Values", "Negative check (< 0 → NaN)", "10 negative carbs_g fixed; 0 negatives left"],
+        ["Missing Audit", "Group-wise NaN profiling", "Highest: fiber_g (15.69%), sat_fat (12.46%)"],
+        ["Skewness Reduction", "log1p(x) = ln(1 + x)", "Sodium skew 119.23 → -0.51; Sugar 101.93 → 0.21"],
+        ["Energy Quartiles", "pd.qcut(calories, q=4)", "N1 (≤85), N2 (85–250), N3 (250–404), N4 (>404 kcal)"]
+      ] : [
+        ["Chuẩn hóa kiểu dữ liệu", "pd.to_numeric() & chuẩn hóa chuỗi", "14 cột kiểu số; 9 nhóm food_type đồng nhất"],
+        ["Điều chỉnh nhóm Other", "Ánh xạ từ điển food_category", "Chuyển 8.527 mẫu khỏi Other (15.521 → 6.994)"],
+        ["Kiểm tra trùng lặp", "Rà soát toàn dòng & mã fdc_id", "0 bản ghi trùng; giữ trọn 40.000 thực phẩm"],
+        ["Giá trị không hợp lệ", "Chuyển giá trị âm (< 0) thành NaN", "Xử lý 10 ô carbs_g âm; còn 0 giá trị âm"],
+        ["Đo lường khuyết thiếu", "Thống kê NaN theo cột & nhóm", "Cao nhất: chất xơ (15.69%), béo bão hòa (12.46%)"],
+        ["Giảm lệch phân phối", "Biến đổi log1p(x) = ln(1 + x)", "Độ lệch Natri 119.23 → -0.51; Đường 101.93 → 0.21"],
+        ["Phân tầng năng lượng", "Chia tứ phân vị pd.qcut(q=4)", "N1 (≤85), N2 (85–250), N3 (250–404), N4 (>404 kcal)"]
+      ];
+
+      document.getElementById('cleaningTableBody').innerHTML = cleanRows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td style="font-family: var(--font-mono); font-size: 11.5px; color: var(--cyan);">${r[1]}</td>
+          <td>${r[2]}</td>
+        </tr>
+      `).join('');
+
+      // Descriptive stats table
+      document.getElementById('descStatsBody').innerHTML = REPORT_DATA.descStats.map(d => `
+        <tr>
+          <td><strong>${isEn ? d.en : d.vi}</strong></td>
+          <td class="num">${d.q1}</td>
+          <td class="num" style="color: var(--emerald); font-weight:700;">${d.med}</td>
+          <td class="num">${d.q3}</td>
+          <td class="num">${d.p99}</td>
+          <td class="num">${d.n}</td>
+          <td class="num">${d.zero}</td>
+          <td class="num">${d.miss}</td>
+        </tr>
+      `).join('');
+
+      // Spearman Matrix Table
+      const labels = isEn ? REPORT_DATA.spearmanLabelsEn : REPORT_DATA.spearmanLabelsVi;
+      let matHtml = `<thead><tr><th></th>${labels.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>`;
+      REPORT_DATA.spearmanMatrix.forEach((row, i) => {
+        matHtml += `<tr><td class="row-label">${labels[i]}</td>`;
+        row.forEach(val => {
+          let bg = 'transparent';
+          let color = 'var(--text-main)';
+          if (val >= 0.7) { bg = 'rgba(16, 185, 129, 0.35)'; }
+          else if (val >= 0.4) { bg = 'rgba(16, 185, 129, 0.18)'; }
+          else if (val <= -0.3) { bg = 'rgba(244, 63, 94, 0.28)'; }
+          matHtml += `<td style="background:${bg}; color:${color}; font-weight:${Math.abs(val) >= 0.5 ? '700' : '400'};">${val.toFixed(2)}</td>`;
+        });
+        matHtml += `</tr>`;
+      });
+      matHtml += `</tbody>`;
+      document.getElementById('spearmanMatrixTable').innerHTML = matHtml;
+
+      // Model Benchmark Table
+      const benchRows = isEn ? [
+        ["K-Means (Train, k=3)", "3", "0.264", "1.364", "—", "—"],
+        ["BIRCH (Train, T=2.75)", "3", "0.260", "1.378", "0.900 (vs KM)", "—"],
+        ["K-Means vs BIRCH (Test, n=8,000)", "3", "—", "—", "0.893", "0.859"],
+        ["K-Means Complete-Case (n=24,601)", "3", "—", "—", "0.884", "0.855"],
+        ["BIRCH Complete-Case (n=24,601)", "2", "—", "—", "0.436", "0.432"]
+      ] : [
+        ["K-Means (Train, k=3)", "3", "0.264", "1.364", "—", "—"],
+        ["BIRCH (Train, T=2.75)", "3", "0.260", "1.378", "0.900 (vs KM)", "—"],
+        ["Đối chiếu K-Means vs BIRCH (Test)", "3", "—", "—", "0.893", "0.859"],
+        ["K-Means Đủ dữ liệu (n=24,601)", "3", "—", "—", "0.884", "0.855"],
+        ["BIRCH Đủ dữ liệu (n=24,601)", "2", "—", "—", "0.436", "0.432"]
+      ];
+      document.getElementById('modelBenchmarkBody').innerHTML = benchRows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td class="num">${r[1]}</td>
+          <td class="num">${r[2]}</td>
+          <td class="num">${r[3]}</td>
+          <td class="num" style="color: var(--emerald); font-weight:700;">${r[4]}</td>
+          <td class="num">${r[5]}</td>
+        </tr>
+      `).join('');
+
+      // Cross-model Contingency Table
+      document.getElementById('crossModelTable').innerHTML = isEn ? `
+        <thead>
+          <tr>
+            <th>K-Means \\ BIRCH</th>
+            <th>BIRCH Cluster 0</th>
+            <th>BIRCH Cluster 1</th>
+            <th>BIRCH Cluster 2</th>
+            <th>Row Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="row-label">KM Cluster 0 (Low Energy)</td><td>52</td><td style="background:rgba(16,185,129,0.28);font-weight:700;">2,808 (98.2%)</td><td>0</td><td>2,860</td></tr>
+          <tr><td class="row-label">KM Cluster 1 (High Protein)</td><td>0</td><td>0</td><td style="background:rgba(6,182,212,0.28);font-weight:700;">2,076 (100%)</td><td>2,076</td></tr>
+          <tr><td class="row-label">KM Cluster 2 (High Kcal/Carb)</td><td style="background:rgba(245,158,11,0.28);font-weight:700;">2,815 (91.9%)</td><td>60</td><td>189</td><td>3,064</td></tr>
+        </tbody>
+      ` : `
+        <thead>
+          <tr>
+            <th>K-Means \\ BIRCH</th>
+            <th>Cụm 0 BIRCH</th>
+            <th>Cụm 1 BIRCH</th>
+            <th>Cụm 2 BIRCH</th>
+            <th>Tổng hàng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="row-label">Cụm 0 KM (Năng lượng thấp)</td><td>52</td><td style="background:rgba(16,185,129,0.28);font-weight:700;">2,808 (98.2%)</td><td>0</td><td>2,860</td></tr>
+          <tr><td class="row-label">Cụm 1 KM (Protein cao)</td><td>0</td><td>0</td><td style="background:rgba(6,182,212,0.28);font-weight:700;">2,076 (100%)</td><td>2,076</td></tr>
+          <tr><td class="row-label">Cụm 2 KM (Năng lượng, carb cao)</td><td style="background:rgba(245,158,11,0.28);font-weight:700;">2,815 (91.9%)</td><td>60</td><td>189</td><td>3,064</td></tr>
+        </tbody>
+      `;
+    }
+
+    function renderStrategySection() {
+      const isEn = currentLang === 'en';
+      const clusters = isEn ? [
+        {
+          tagClass: "tag-c0",
+          badge: "CLUSTER 0 • 14,501 FOODS (36.3%)",
+          title: "Low Energy Profile",
+          med: "56 kcal • 0.0g Prot • 11.7g Carb • 7.8g Sugar • 15mg Na",
+          groups: "Dominant: Fruits (~26%), Beverages (~12%), Vegetables (~11%), Condiments",
+          risk: "71.8% pass all P75 cutoffs • Only 4.6% exceed ≥ 2 cutoffs",
+          advice: "Ideal base for high-volume meals and snacks. Always check added sugar in juices/smoothies (6.8–8.1g) and sodium in sauces/condiments."
+        },
+        {
+          tagClass: "tag-c1",
+          badge: "CLUSTER 1 • 10,190 FOODS (25.5%)",
+          title: "High Protein Profile",
+          med: "250 kcal • 17.6g Prot • 13.2g Fat • 4.1g Sat.Fat • 295mg Na",
+          groups: "Dominant: Meat & Poultry (~45%), Dairy (~18%), Seafood (~13%)",
+          risk: "44.8% pass all P75 cutoffs • 23.4% exceed ≥ 2 cutoffs",
+          advice: "Primary protein source for muscle retention & satiety. Prioritize Seafood (1.8g fat) over processed meats/cheeses high in saturated fat & sodium."
+        },
+        {
+          tagClass: "tag-c2",
+          badge: "CLUSTER 2 • 15,309 FOODS (38.3%)",
+          title: "High Energy & Carb Profile",
+          med: "393 kcal • 7.1g Prot • 51.4g Carb • 3.5g Fiber • 8.9g Sugar",
+          groups: "Dominant: Snacks & Sweets (~41%), Grains (~21%), Baked Goods",
+          risk: "29.9% pass all P75 cutoffs • 30.1% exceed ≥ 2 cutoffs",
+          advice: "Requires strict portion control. Distinguish high-fiber whole grains/legumes (≥ 3.5g fiber) from sugary snacks (23.3g median sugar)."
+        }
+      ] : [
+        {
+          tagClass: "tag-c0",
+          badge: "CỤM 0 • 14.501 THỰC PHẨM (36.3%)",
+          title: "Nhóm Năng lượng Thấp",
+          med: "56 kcal • 0.0g Prot • 11.7g Carb • 7.8g Đường • 15mg Na",
+          groups: "Chủ đạo: Fruits (~26%), Beverages (~12%), Vegetables (~11%), Gia vị",
+          risk: "71.8% đạt chuẩn cả 3 mốc P75 • Chỉ 4.6% vượt ≥ 2 chỉ tiêu",
+          advice: "Nền tảng lý tưởng để ăn tăng khối lượng tạo cảm giác no. Cần kiểm tra riêng đường ở nước ép/sinh tố (6.8–8.1g) và natri ở nước sốt/gia vị."
+        },
+        {
+          tagClass: "tag-c1",
+          badge: "CỤM 1 • 10.190 THỰC PHẨM (25.5%)",
+          title: "Nhóm Protein Cao",
+          med: "250 kcal • 17.6g Prot • 13.2g Fat • 4.1g Béo BH • 295mg Na",
+          groups: "Chủ đạo: Meat & Poultry (~45%), Dairy (~18%), Seafood (~13%)",
+          risk: "44.8% đạt chuẩn cả 3 mốc P75 • 23.4% vượt ≥ 2 chỉ tiêu",
+          advice: "Nguồn cung cấp đạm chính giúp duy trì cơ bắp. Ưu tiên Hải sản (1.8g béo) thay cho thịt chế biến hoặc phô mai giàu béo bão hòa và natri."
+        },
+        {
+          tagClass: "tag-c2",
+          badge: "CỤM 2 • 15.309 THỰC PHẨM (38.3%)",
+          title: "Nhóm Năng lượng & Carb Cao",
+          med: "393 kcal • 7.1g Prot • 51.4g Carb • 3.5g Xơ • 8.9g Đường",
+          groups: "Chủ đạo: Snacks & Sweets (~41%), Grains (~21%), Bánh nướng",
+          risk: "29.9% đạt chuẩn cả 3 mốc P75 • 30.1% vượt ≥ 2 chỉ tiêu",
+          advice: "Cần kiểm soát chặt khẩu phần. Phân biệt rõ ngũ cốc nguyên hạt/đậu giàu xơ (≥ 3.5g) với bánh kẹo ngọt nhiều đường (trung vị 23.3g)."
+        }
+      ];
+
+      document.getElementById('clusterCardsGrid').innerHTML = clusters.map(c => `
+        <div class="card">
+          <div style="margin-bottom:8px;"><span class="${c.tagClass}">${c.badge}</span></div>
+          <h4 style="font-size:16px; margin-bottom:6px;">${c.title}</h4>
+          <div style="font-family:var(--font-mono); font-size:12px; color:var(--emerald); margin-bottom:8px;">${c.med}</div>
+          <p style="font-size:12.5px; color:var(--text-sub); margin-bottom:6px;">${c.groups}</p>
+          <p style="font-size:12px; font-weight:600; margin-bottom:10px;">${c.risk}</p>
+          <div class="insight-box" style="margin-top:auto;">${c.advice}</div>
+        </div>
+      `).join('');
+
+      // Centroid Exemplars Table
+      document.getElementById('centroidExamplesBody').innerHTML = REPORT_DATA.centroidExamples.map(ex => {
+        const tag = ex.c === 0 ? `<span class="tag-c0">${isEn ? 'Cluster 0' : 'Cụm 0'}</span>`
+                  : ex.c === 1 ? `<span class="tag-c1">${isEn ? 'Cluster 1' : 'Cụm 1'}</span>`
+                  : `<span class="tag-c2">${isEn ? 'Cluster 2' : 'Cụm 2'}</span>`;
+        return `
+          <tr>
+            <td>${tag}</td>
+            <td><strong>${ex.name}</strong></td>
+            <td class="num">${ex.kcal}</td>
+            <td class="num">${ex.prot.toFixed(1)}</td>
+            <td class="num">${ex.fat.toFixed(1)}</td>
+            <td class="num">${ex.carb.toFixed(1)}</td>
+            <td class="num">${ex.sugar.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 4 Applied Scenarios
+      const scenarios = isEn ? [
+        { title: "1. Weight Loss & Caloric Deficit", text: "Build plate volume from Cluster 0 vegetables/whole fruits (<85 kcal/100g), pair with lean Cluster 1 Seafood (~115 kcal, 19g protein), and cap Cluster 2 starches to small measured portions." },
+        { title: "2. Weight Maintenance & Diet Quality", text: "Swap high-risk Snacks & Sweets (31.5% high Sugar + Sat. Fat) for Cluster 2 high-fiber grains (≥3g fiber/100g) and inspect condiments for hidden Sugar + Sodium." },
+        { title: "3. Dual Protein & Fiber Optimization", text: "Combine Cluster 1 lean proteins (17.6g median) with Cluster 2 legumes/whole grains (3.5g median fiber) since meat and seafood contain 0g fiber." },
+        { title: "4. Clinical & Special Health Considerations", text: "P75 cutoffs (15g sugar, 5.62g sat. fat, 506mg sodium) are dataset-relative benchmarks, not medical thresholds. Always consult healthcare professionals for therapeutic diets." }
+      ] : [
+        { title: "1. Mục tiêu Giảm cân & Kiểm soát Năng lượng", text: "Tăng độ no bằng rau/trái cây nguyên bản Cụm 0 (<85 kcal/100g), kết hợp đạm nạc từ Hải sản Cụm 1 (~115 kcal, 19g protein) và giới hạn khẩu phần tinh bột Cụm 2." },
+        { title: "2. Duy trì Cân nặng & Nâng cao Chất lượng Ăn uống", text: "Thay thế bánh kẹo Cụm 2 (31.5% cùng vượt P75 Đường + Béo BH) bằng ngũ cốc giàu xơ (≥3g/100g) và rà soát lượng đường, muối trong nước sốt chấm." },
+        { title: "3. Tối ưu Đồng thời Protein & Chất xơ", text: "Phối hợp nguồn đạm Cụm 1 (trung vị 17.6g) với ngũ cốc/đậu Cụm 2 (trung vị 3.5g chất xơ) vì nhóm thịt và hải sản hầu như không chứa chất xơ." },
+        { title: "4. Người có Yêu cầu Sức khỏe Riêng & Giới hạn Dữ liệu", text: "Các mốc P75 (15g đường, 5.62g béo BH, 506mg natri) là ngưỡng tương đối nội bộ bộ dữ liệu trên 100g, không thay thế phác đồ điều trị của bác sĩ." }
+      ];
+
+      document.getElementById('scenariosGrid').innerHTML = scenarios.map(s => `
+        <div class="card">
+          <h4 style="color: var(--emerald); margin-bottom: 8px;">${s.title}</h4>
+          <p style="font-size: 13px; color: var(--text-sub);">${s.text}</p>
+        </div>
+      `).join('');
+    }
+
+    /* =====================================================================
+       5. CHART.JS VISUALIZATIONS (FULL BILINGUAL RE-RENDER)
+       ===================================================================== */
+    function getChartColors() {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      return {
+        text: isLight ? '#334155' : '#cbd5e1',
+        grid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(226, 232, 240, 0.08)'
+      };
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    function renderAllCharts() {
+      const isEn = currentLang === 'en';
+      const c = getChartColors();
+
+      // 1. Skewness Chart
+      destroyChart('skewChart');
+      charts.skewChart = new Chart(document.getElementById('skewChart'), {
+        type: 'bar',
+        data: {
+          labels: REPORT_DATA.descStats.map(d => (isEn ? d.en : d.vi).split(' (')[0]),
+          datasets: [
+            {
+              label: isEn ? 'Raw Skewness' : 'Độ lệch gốc (Raw)',
+              data: REPORT_DATA.descStats.map(d => d.skewBefore),
+              backgroundColor: 'rgba(244, 63, 94, 0.78)',
+              borderRadius: 5
+            },
+            {
+              label: isEn ? 'Post-log1p Skewness' : 'Độ lệch sau log1p',
+              data: REPORT_DATA.descStats.map(d => d.skewAfter),
+              backgroundColor: 'rgba(16, 185, 129, 0.85)',
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { display: false } },
+            y: { ticks: { color: c.text }, grid: { color: c.grid }, title: { display: true, text: 'Skewness', color: c.text } }
+          }
+        }
+      });
+
+      // 2. N1-N4 Macro Energy Structure
+      destroyChart('macroEnergyChart');
+      charts.macroEnergyChart = new Chart(document.getElementById('macroEnergyChart'), {
+        type: 'bar',
+        data: {
+          labels: isEn
+            ? ['N1 (≤85 kcal)', 'N2 (85–250 kcal)', 'N3 (250–404 kcal)', 'N4 (>404 kcal)']
+            : ['N1 (≤85 kcal)', 'N2 (85–250 kcal)', 'N3 (250–404 kcal)', 'N4 (>404 kcal)'],
+          datasets: [
+            { label: 'Protein (%)', data: [16.5, 27.4, 12.5, 12.5], backgroundColor: '#06b6d4' },
+            { label: isEn ? 'Fat (%)' : 'Chất béo (%)', data: [8.7, 30.5, 29.6, 52.3], backgroundColor: '#f59e0b' },
+            { label: 'Carbohydrate (%)', data: [74.8, 42.1, 57.9, 35.2], backgroundColor: '#10b981' }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { stacked: true, max: 100, ticks: { color: c.text }, grid: { color: c.grid } },
+            y: { stacked: true, ticks: { color: c.text }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 3. Food Group Chart
+      renderFoodGroupChart();
+
+      // 4. P75 Stacked Chart
+      destroyChart('p75StackedChart');
+      charts.p75StackedChart = new Chart(document.getElementById('p75StackedChart'), {
+        type: 'bar',
+        data: {
+          labels: REPORT_DATA.foodGroups.map(g => g.name),
+          datasets: [
+            { label: isEn ? '0 Cutoffs' : '0 chỉ tiêu', data: REPORT_DATA.foodGroups.map(g => g.p0), backgroundColor: '#10b981' },
+            { label: isEn ? '1 Cutoff' : '1 chỉ tiêu', data: REPORT_DATA.foodGroups.map(g => g.p1), backgroundColor: '#f59e0b' },
+            { label: isEn ? '2 Cutoffs' : '2 chỉ tiêu', data: REPORT_DATA.foodGroups.map(g => g.p2), backgroundColor: '#f97316' },
+            { label: isEn ? '3 Cutoffs' : '3 chỉ tiêu', data: REPORT_DATA.foodGroups.map(g => g.p3), backgroundColor: '#f43f5e' }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { stacked: true, max: 100, ticks: { color: c.text }, grid: { color: c.grid } },
+            y: { stacked: true, ticks: { color: c.text }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 5. K-Selection Chart
+      destroyChart('kSelectionChart');
+      charts.kSelectionChart = new Chart(document.getElementById('kSelectionChart'), {
+        type: 'line',
+        data: {
+          labels: REPORT_DATA.kSweep.map(r => `k = ${r.k}`),
+          datasets: [
+            {
+              label: 'Silhouette Score (↑)',
+              data: REPORT_DATA.kSweep.map(r => r.sil),
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              yAxisID: 'y',
+              tension: 0.25,
+              pointRadius: 5
+            },
+            {
+              label: 'Davies-Bouldin (↓)',
+              data: REPORT_DATA.kSweep.map(r => r.db),
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              yAxisID: 'y1',
+              tension: 0.25,
+              pointRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { color: c.grid } },
+            y: { position: 'left', min: 0.20, max: 0.30, ticks: { color: '#10b981' }, grid: { color: c.grid } },
+            y1: { position: 'right', min: 1.20, max: 1.60, ticks: { color: '#f59e0b' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 6. BIRCH Threshold Chart
+      destroyChart('birchThresholdChart');
+      charts.birchThresholdChart = new Chart(document.getElementById('birchThresholdChart'), {
+        type: 'bar',
+        data: {
+          labels: REPORT_DATA.birchSweep.map(r => `T = ${r.t}`),
+          datasets: [
+            {
+              label: isEn ? 'ARI vs K-Means' : 'Độ nhất quán ARI vs K-Means',
+              data: REPORT_DATA.birchSweep.map(r => r.ari),
+              backgroundColor: REPORT_DATA.birchSweep.map(r => r.t === '2.75' ? '#10b981' : 'rgba(6, 182, 212, 0.55)'),
+              borderRadius: 6
+            },
+            {
+              label: 'Silhouette Score',
+              data: REPORT_DATA.birchSweep.map(r => r.sil),
+              backgroundColor: 'rgba(139, 92, 246, 0.75)',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { display: false } },
+            y: { min: 0, max: 1.0, ticks: { color: c.text }, grid: { color: c.grid } }
+          }
+        }
+      });
+
+      // 7. Cluster Profile Comparison Chart
+      destroyChart('clusterProfileChart');
+      charts.clusterProfileChart = new Chart(document.getElementById('clusterProfileChart'), {
+        type: 'bar',
+        data: {
+          labels: isEn
+            ? ['Calories (kcal)', 'Carbs (g)', 'Protein (g)', 'Fat (g)', 'Sugar (g)', '≥2 P75 Risk (%)']
+            : ['Năng lượng (kcal)', 'Carbohydrate (g)', 'Protein (g)', 'Chất béo (g)', 'Đường (g)', 'Vượt ≥2 P75 (%)'],
+          datasets: [
+            { label: isEn ? 'Cluster 0: Low Energy' : 'Cụm 0: Năng lượng thấp', data: [56, 11.7, 0.0, 0.0, 7.8, 4.6], backgroundColor: '#10b981' },
+            { label: isEn ? 'Cluster 1: High Protein' : 'Cụm 1: Protein cao', data: [250, 0.0, 17.6, 13.2, 0.0, 23.4], backgroundColor: '#06b6d4' },
+            { label: isEn ? 'Cluster 2: High Kcal/Carb' : 'Cụm 2: Năng lượng, carb cao', data: [393, 51.4, 7.1, 13.3, 8.9, 30.1], backgroundColor: '#f59e0b' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { display: false } },
+            y: { ticks: { color: c.text }, grid: { color: c.grid } }
+          }
+        }
+      });
+    }
+
+    function switchGroupMetric(metric, btn) {
+      currentGroupMetric = metric;
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderFoodGroupChart();
+    }
+
+    function renderFoodGroupChart() {
+      const isEn = currentLang === 'en';
+      const c = getChartColors();
+      destroyChart('foodGroupChart');
+
+      let datasets = [];
+      if (currentGroupMetric === 'kcal') {
+        datasets = [
+          { label: isEn ? 'Median Calories (kcal)' : 'Trung vị Năng lượng (kcal)', data: REPORT_DATA.foodGroups.map(g => g.kcal), backgroundColor: '#06b6d4' },
+          { label: isEn ? 'Median Protein (g)' : 'Trung vị Protein (g)', data: REPORT_DATA.foodGroups.map(g => g.prot), backgroundColor: '#10b981' }
+        ];
+      } else if (currentGroupMetric === 'risk') {
+        datasets = [
+          { label: isEn ? 'Median Sugar (g)' : 'Trung vị Đường (g)', data: REPORT_DATA.foodGroups.map(g => g.sugar), backgroundColor: '#f43f5e' },
+          { label: isEn ? 'Median Sat. Fat (g)' : 'Trung vị Béo bão hòa (g)', data: REPORT_DATA.foodGroups.map(g => g.satFat), backgroundColor: '#f59e0b' },
+          { label: isEn ? 'Median Fiber (g)' : 'Trung vị Chất xơ (g)', data: REPORT_DATA.foodGroups.map(g => g.fiber), backgroundColor: '#10b981' }
+        ];
+      } else {
+        datasets = [
+          { label: isEn ? 'Food Count (n)' : 'Số lượng thực phẩm (n)', data: REPORT_DATA.foodGroups.map(g => g.count), backgroundColor: '#8b5cf6' }
+        ];
+      }
+
+      charts.foodGroupChart = new Chart(document.getElementById('foodGroupChart'), {
+        type: 'bar',
+        data: {
+          labels: REPORT_DATA.foodGroups.map(g => g.name),
+          datasets
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text } } },
+          scales: {
+            x: { ticks: { color: c.text }, grid: { color: c.grid } },
+            y: { ticks: { color: c.text }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    /* =====================================================================
+       6. CLIENT-SIDE ML ENGINE (EXACT SCIKIT-LEARN PIPELINE REPLICATION)
+       ===================================================================== */
+    function euclideanDist(a, b) {
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) {
+        const diff = a[i] - b[i];
+        sum += diff * diff;
+      }
+      return Math.sqrt(sum);
+    }
+
+    function predictFoodRecord(raw) {
+      const vals = MODEL_PARAMS.features.map((feat, idx) => {
+        const v = parseFloat(raw[feat]);
+        if (isNaN(v) || v < 0) return MODEL_PARAMS.trainMedians[idx];
+        return v;
+      });
+
+      // Step 1: log1p + StandardScaler
+      const z = vals.map((v, i) => (Math.log1p(v) - MODEL_PARAMS.scalerMean[i]) / MODEL_PARAMS.scalerScale[i]);
+
+      // Step 2: K-Means nearest centroid
+      let bestK = 0;
+      let minDist = Infinity;
+      const dists = MODEL_PARAMS.kmeansCenters.map((center, cIdx) => {
+        const d = euclideanDist(z, center);
+        if (d < minDist) {
+          minDist = d;
+          bestK = cIdx;
+        }
+        return d;
+      });
+
+      // Soft confidence score from inverse distances
+      const invDists = dists.map(d => 1 / (d + 1e-6));
+      const sumInv = invDists.reduce((a, b) => a + b, 0);
+      const confidence = Math.round((invDists[bestK] / sumInv) * 100);
+
+      // Step 3: BIRCH cross-check
+      let bestBirch = 0;
+      let minBirchDist = Infinity;
+      MODEL_PARAMS.birchSubclusters.forEach(sc => {
+        const d = euclideanDist(z, sc.center);
+        if (d < minBirchDist) {
+          minBirchDist = d;
+          bestBirch = sc.kCluster;
+        }
+      });
+
+      // Step 4: PCA 2D projection
+      const pc1 = z.reduce((acc, val, i) => acc + val * MODEL_PARAMS.pcaComponents[0][i], 0);
+      const pc2 = z.reduce((acc, val, i) => acc + val * MODEL_PARAMS.pcaComponents[1][i], 0);
+
+      // Step 5: P75 risk flags
+      const highSugar = vals[5] > MODEL_PARAMS.p75.sugar_g;
+      const highSatFat = vals[6] > MODEL_PARAMS.p75.saturated_fat_g;
+      const highSodium = vals[7] > MODEL_PARAMS.p75.sodium_mg;
+      const riskCount = (highSugar ? 1 : 0) + (highSatFat ? 1 : 0) + (highSodium ? 1 : 0);
+
+      return {
+        food_name: raw.food_name || "Unnamed Food",
+        calories: vals[0],
+        protein_g: vals[1],
+        fat_g: vals[2],
+        carbs_g: vals[3],
+        fiber_g: vals[4],
+        sugar_g: vals[5],
+        saturated_fat_g: vals[6],
+        sodium_mg: vals[7],
+        cluster: bestK,
+        birchCluster: bestBirch,
+        isBoundary: bestK !== bestBirch,
+        distance: minDist,
+        confidence,
+        pc1,
+        pc2,
+        highSugar,
+        highSatFat,
+        highSodium,
+        riskCount
+      };
+    }
+
+    function getLocalizedAdvice(rec) {
+      const isEn = currentLang === 'en';
+      const risks = [];
+      if (rec.highSugar) risks.push(isEn ? "High Sugar" : "Đường cao");
+      if (rec.highSatFat) risks.push(isEn ? "High Sat. Fat" : "Béo BH cao");
+      if (rec.highSodium) risks.push(isEn ? "High Sodium" : "Natri cao");
+
+      if (isEn) {
+        if (rec.cluster === 0) {
+          return rec.riskCount === 0
+            ? "Great for high-volume meals (low kcal, passes all P75 cutoffs)"
+            : `Low kcal, but watch out for: ${risks.join(", ")}`;
+        } else if (rec.cluster === 1) {
+          return rec.fat_g <= 5.0 && rec.riskCount === 0
+            ? "Ideal lean protein choice for weight control"
+            : `Protein-rich; monitor fat (${rec.fat_g.toFixed(1)}g) & ${risks.join(", ") || "portion size"}`;
+        } else {
+          return rec.fiber_g >= 3.0 && !rec.highSugar
+            ? "Fiber-rich carbs; consume in measured portions"
+            : `High energy/carbs; limit portion (${risks.join(", ") || "calorie-dense"})`;
+        }
+      } else {
+        if (rec.cluster === 0) {
+          return rec.riskCount === 0
+            ? "Tốt để ăn tăng khối lượng (ít kcal, an toàn P75)"
+            : `Ít kcal nhưng cần lưu ý: ${risks.join(", ")}`;
+        } else if (rec.cluster === 1) {
+          return rec.fat_g <= 5.0 && rec.riskCount === 0
+            ? "Nguồn đạm nạc lý tưởng cho kiểm soát cân nặng"
+            : `Giàu đạm; theo dõi béo (${rec.fat_g.toFixed(1)}g) & ${risks.join(", ") || "khẩu phần"}`;
+        } else {
+          return rec.fiber_g >= 3.0 && !rec.highSugar
+            ? "Carb giàu chất xơ; dùng khẩu phần vừa phải"
+            : `Năng lượng/carb cao; hạn chế khẩu phần (${risks.join(", ") || "giàu kcal"})`;
+        }
+      }
+    }
+
+    function getClusterLabel(c) {
+      const isEn = currentLang === 'en';
+      if (c === 0) return isEn ? "Cluster 0: Low Energy" : "Cụm 0: Năng lượng thấp";
+      if (c === 1) return isEn ? "Cluster 1: High Protein" : "Cụm 1: Protein cao";
+      return isEn ? "Cluster 2: High Energy & Carb" : "Cụm 2: Năng lượng, carb cao";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    /* =====================================================================
+       7. CSV PARSER, DRAG & DROP, DEMO & EXPORT
+       ===================================================================== */
+    const dropzone = document.getElementById('csvDropzone');
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processCsvFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        processCsvFile(e.target.files[0]);
+      }
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function processCsvFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const text = evt.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return;
+
+        const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().replace(/^\ufeff/, ''));
+        const findCol = (aliases) => headers.findIndex(h => aliases.includes(h));
+
+        const idxMap = {
+          food_name: findCol(['food_name', 'name', 'food', 'ten_thuc_pham', 'product_name']),
+          calories: findCol(['calories', 'kcal', 'energy', 'nang_luong']),
+          protein_g: findCol(['protein_g', 'protein', 'prot']),
+          fat_g: findCol(['fat_g', 'fat', 'total_fat', 'chat_beo']),
+          carbs_g: findCol(['carbs_g', 'carbs', 'carbohydrate', 'carbohydrates']),
+          fiber_g: findCol(['fiber_g', 'fiber', 'dietary_fiber', 'chat_xo']),
+          sugar_g: findCol(['sugar_g', 'sugar', 'sugars', 'duong']),
+          saturated_fat_g: findCol(['saturated_fat_g', 'saturated_fat', 'sat_fat', 'beo_bao_hoa']),
+          sodium_mg: findCol(['sodium_mg', 'sodium', 'natri'])
+        };
+
+        const records = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCsvLine(lines[i]);
+          if (cols.length < 3) continue;
+          const obj = {
+            food_name: idxMap.food_name >= 0 ? cols[idxMap.food_name] : `Food #${i}`,
+            calories: idxMap.calories >= 0 ? cols[idxMap.calories] : NaN,
+            protein_g: idxMap.protein_g >= 0 ? cols[idxMap.protein_g] : NaN,
+            fat_g: idxMap.fat_g >= 0 ? cols[idxMap.fat_g] : NaN,
+            carbs_g: idxMap.carbs_g >= 0 ? cols[idxMap.carbs_g] : NaN,
+            fiber_g: idxMap.fiber_g >= 0 ? cols[idxMap.fiber_g] : NaN,
+            sugar_g: idxMap.sugar_g >= 0 ? cols[idxMap.sugar_g] : NaN,
+            saturated_fat_g: idxMap.saturated_fat_g >= 0 ? cols[idxMap.saturated_fat_g] : NaN,
+            sodium_mg: idxMap.sodium_mg >= 0 ? cols[idxMap.sodium_mg] : NaN
+          };
+          records.push(predictFoodRecord(obj));
+        }
+
+        predictedRows = records;
+        currentPage = 1;
+        renderBatchDashboard(file.name);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    const SAMPLE_FOODS = [
+      { food_name: "Honeydew Melon (Fresh)", calories: 36, protein_g: 0.5, fat_g: 0.1, carbs_g: 9.1, fiber_g: 0.8, sugar_g: 8.1, saturated_fat_g: 0.0, sodium_mg: 18 },
+      { food_name: "Broccoli (Steamed)", calories: 35, protein_g: 2.4, fat_g: 0.4, carbs_g: 7.2, fiber_g: 3.3, sugar_g: 1.4, saturated_fat_g: 0.1, sodium_mg: 41 },
+      { food_name: "Unsweetened Green Tea", calories: 1, protein_g: 0.0, fat_g: 0.0, carbs_g: 0.2, fiber_g: 0.0, sugar_g: 0.0, saturated_fat_g: 0.0, sodium_mg: 1 },
+      { food_name: "Tomato Ketchup Sauce", calories: 112, protein_g: 1.0, fat_g: 0.1, carbs_g: 27.4, fiber_g: 0.3, sugar_g: 21.3, saturated_fat_g: 0.0, sodium_mg: 907 },
+      { food_name: "Atlantic Salmon (Fillet)", calories: 208, protein_g: 20.4, fat_g: 13.4, carbs_g: 0.0, fiber_g: 0.0, sugar_g: 0.0, saturated_fat_g: 3.1, sodium_mg: 59 },
+      { food_name: "Chicken Breast (Skinless)", calories: 165, protein_g: 31.0, fat_g: 3.6, carbs_g: 0.0, fiber_g: 0.0, sugar_g: 0.0, saturated_fat_g: 1.0, sodium_mg: 74 },
+      { food_name: "Shrimp (Cooked)", calories: 99, protein_g: 24.0, fat_g: 0.3, carbs_g: 0.2, fiber_g: 0.0, sugar_g: 0.0, saturated_fat_g: 0.1, sodium_mg: 111 },
+      { food_name: "Cheddar Cheese", calories: 403, protein_g: 24.9, fat_g: 33.1, carbs_g: 1.3, fiber_g: 0.0, sugar_g: 0.5, saturated_fat_g: 21.1, sodium_mg: 621 },
+      { food_name: "Duck Egg (Whole)", calories: 185, protein_g: 12.8, fat_g: 13.8, carbs_g: 1.5, fiber_g: 0.0, sugar_g: 0.9, saturated_fat_g: 3.7, sodium_mg: 146 },
+      { food_name: "Rolled Oats (Dry)", calories: 389, protein_g: 16.9, fat_g: 6.9, carbs_g: 66.3, fiber_g: 10.6, sugar_g: 0.0, saturated_fat_g: 1.2, sodium_mg: 2 },
+      { food_name: "Brown Rice (Dry)", calories: 370, protein_g: 7.9, fat_g: 2.9, carbs_g: 77.2, fiber_g: 3.5, sugar_g: 0.8, saturated_fat_g: 0.6, sodium_mg: 7 },
+      { food_name: "Whole Wheat Bread", calories: 247, protein_g: 13.0, fat_g: 3.4, carbs_g: 41.3, fiber_g: 6.8, sugar_g: 5.6, saturated_fat_g: 0.7, sodium_mg: 400 },
+      { food_name: "Chocolate Chip Cookies", calories: 488, protein_g: 5.0, fat_g: 24.0, carbs_g: 64.0, fiber_g: 2.1, sugar_g: 35.0, saturated_fat_g: 11.5, sodium_mg: 380 },
+      { food_name: "Potato Chips (Salted)", calories: 536, protein_g: 7.0, fat_g: 34.6, carbs_g: 52.9, fiber_g: 4.4, sugar_g: 0.3, saturated_fat_g: 10.9, sodium_mg: 525 },
+      { food_name: "Peanut Butter (Creamy)", calories: 588, protein_g: 25.1, fat_g: 50.4, carbs_g: 19.6, fiber_g: 6.0, sugar_g: 9.2, saturated_fat_g: 10.3, sodium_mg: 459 }
+    ];
+
+    function loadDemoDataset() {
+      predictedRows = SAMPLE_FOODS.map(predictFoodRecord);
+      currentPage = 1;
+      renderBatchDashboard("sample_nutrition_15_items.csv");
+    }
+
+    function downloadSampleCsv() {
+      const headers = ["food_name", ...MODEL_PARAMS.features];
+      const csvLines = [headers.join(",")].concat(
+        SAMPLE_FOODS.map(r => [`"${r.food_name}"`, ...MODEL_PARAMS.features.map(f => r[f])].join(","))
+      );
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sample_food_nutrition_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportPredictedCsv() {
+      if (!predictedRows.length) return;
+      const headers = [
+        "food_name", "kmeans_cluster", "cluster_label", "birch_cluster", "boundary_flag",
+        "calories", "protein_g", "fat_g", "carbs_g", "fiber_g", "sugar_g", "saturated_fat_g", "sodium_mg",
+        "p75_exceed_count", "weight_control_advice"
+      ];
+      const lines = [headers.join(",")].concat(
+        predictedRows.map(r => [
+          `"${r.food_name.replace(/"/g, '""')}"`,
+          r.cluster,
+          `"${getClusterLabel(r.cluster)}"`,
+          r.birchCluster,
+          r.isBoundary ? "Boundary" : "Consistent",
+          r.calories, r.protein_g, r.fat_g, r.carbs_g, r.fiber_g, r.sugar_g, r.saturated_fat_g, r.sodium_mg,
+          r.riskCount,
+          `"${getLocalizedAdvice(r).replace(/"/g, '""')}"`
+        ].join(","))
+      );
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "predicted_food_clusters_UFM.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderBatchDashboard(fileName) {
+      const isEn = currentLang === 'en';
+      document.getElementById('batchResultsPanel').style.display = 'block';
+      if (fileName) {
+        document.getElementById('batchResultHeading').textContent = isEn
+          ? `Clustering Results: ${fileName} (${predictedRows.length.toLocaleString()} items)`
+          : `Kết quả Phân cụm: ${fileName} (${predictedRows.length.toLocaleString()} thực phẩm)`;
+      }
+
+      const total = predictedRows.length;
+      const c0 = predictedRows.filter(r => r.cluster === 0).length;
+      const c1 = predictedRows.filter(r => r.cluster === 1).length;
+      const c2 = predictedRows.filter(r => r.cluster === 2).length;
+      const agree = predictedRows.filter(r => !r.isBoundary).length;
+
+      document.getElementById('batchKpiGrid').innerHTML = `
+        <div class="kpi-card" style="--accent:#10b981;">
+          <div class="kpi-label">${isEn ? 'Cluster 0: Low Energy' : 'Cụm 0: Năng lượng thấp'}</div>
+          <div class="kpi-val">${c0.toLocaleString()}</div>
+          <div class="kpi-sub">${((c0 / total) * 100).toFixed(1)}% ${isEn ? 'of uploaded foods' : 'tổng số mẫu'}</div>
+        </div>
+        <div class="kpi-card" style="--accent:#06b6d4;">
+          <div class="kpi-label">${isEn ? 'Cluster 1: High Protein' : 'Cụm 1: Protein cao'}</div>
+          <div class="kpi-val">${c1.toLocaleString()}</div>
+          <div class="kpi-sub">${((c1 / total) * 100).toFixed(1)}% ${isEn ? 'of uploaded foods' : 'tổng số mẫu'}</div>
+        </div>
+        <div class="kpi-card" style="--accent:#f59e0b;">
+          <div class="kpi-label">${isEn ? 'Cluster 2: High Energy/Carb' : 'Cụm 2: Năng lượng, carb cao'}</div>
+          <div class="kpi-val">${c2.toLocaleString()}</div>
+          <div class="kpi-sub">${((c2 / total) * 100).toFixed(1)}% ${isEn ? 'of uploaded foods' : 'tổng số mẫu'}</div>
+        </div>
+        <div class="kpi-card" style="--accent:#8b5cf6;">
+          <div class="kpi-label">${isEn ? 'BIRCH Consistency' : 'Đồng thuận K-Means & BIRCH'}</div>
+          <div class="kpi-val">${((agree / total) * 100).toFixed(1)}%</div>
+          <div class="kpi-sub">${agree.toLocaleString()} / ${total.toLocaleString()} ${isEn ? 'matched' : 'mẫu trùng khớp'}</div>
+        </div>
+      `;
+
+      renderBatchCharts();
+      filterPredictions();
+    }
+
+    function renderBatchCharts() {
+      const isEn = currentLang === 'en';
+      const c = getChartColors();
+
+      const c0 = predictedRows.filter(r => r.cluster === 0).length;
+      const c1 = predictedRows.filter(r => r.cluster === 1).length;
+      const c2 = predictedRows.filter(r => r.cluster === 2).length;
+
+      destroyChart('batchClusterChart');
+      charts.batchClusterChart = new Chart(document.getElementById('batchClusterChart'), {
+        type: 'doughnut',
+        data: {
+          labels: [getClusterLabel(0), getClusterLabel(1), getClusterLabel(2)],
+          datasets: [{
+            data: [c0, c1, c2],
+            backgroundColor: ['#10b981', '#06b6d4', '#f59e0b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: c.text } } }
+        }
+      });
+
+      destroyChart('batchPcaChart');
+      const sampleCap = predictedRows.slice(0, 600);
+      charts.batchPcaChart = new Chart(document.getElementById('batchPcaChart'), {
+        type: 'scatter',
+        data: {
+          datasets: [0, 1, 2].map(cid => ({
+            label: getClusterLabel(cid),
+            data: sampleCap.filter(r => r.cluster === cid).map(r => ({ x: r.pc1, y: r.pc2, name: r.food_name })),
+            backgroundColor: cid === 0 ? '#10b981' : cid === 1 ? '#06b6d4' : '#f59e0b',
+            pointRadius: 5
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: c.text } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.raw.name}: (PC1: ${ctx.raw.x.toFixed(2)}, PC2: ${ctx.raw.y.toFixed(2)})`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'PC1 (35.3% variance)', color: c.text }, ticks: { color: c.text }, grid: { color: c.grid } },
+            y: { title: { display: true, text: 'PC2 (25.3% variance)', color: c.text }, ticks: { color: c.text }, grid: { color: c.grid } }
+          }
+        }
+      });
+    }
+
+    function filterPredictions() {
+      const q = document.getElementById('predSearchInput').value.toLowerCase().trim();
+      const cFilter = document.getElementById('predClusterFilter').value;
+      const rFilter = document.getElementById('predRiskFilter').value;
+
+      filteredRows = predictedRows.filter(r => {
+        if (q && !r.food_name.toLowerCase().includes(q)) return false;
+        if (cFilter !== 'all' && String(r.cluster) !== cFilter) return false;
+        if (rFilter === '0' && r.riskCount !== 0) return false;
+        if (rFilter === '2' && r.riskCount < 2) return false;
+        return true;
+      });
+
+      currentPage = 1;
+      renderPredictionTable();
+    }
+
+    function changePage(delta) {
+      const maxPage = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+      currentPage = Math.min(maxPage, Math.max(1, currentPage + delta));
+      renderPredictionTable();
+    }
+
+    function renderPredictionTable() {
+      const isEn = currentLang === 'en';
+      const start = (currentPage - 1) * pageSize;
+      const slice = filteredRows.slice(start, start + pageSize);
+
+      document.getElementById('predTableBody').innerHTML = slice.map((r, idx) => {
+        const tagClass = r.cluster === 0 ? 'tag-c0' : r.cluster === 1 ? 'tag-c1' : 'tag-c2';
+        const birchBadge = r.isBoundary
+          ? `<span class="tag-warn">${isEn ? `Boundary (C${r.birchCluster})` : `Ranh giới (C${r.birchCluster})`}</span>`
+          : `<span class="tag-ok">${isEn ? `Match (C${r.birchCluster})` : `Khớp (C${r.birchCluster})`}</span>`;
+        const p75Badge = r.riskCount === 0
+          ? `<span class="tag-ok">${isEn ? '✓ Clean (0)' : '✓ Đạt chuẩn (0)'}</span>`
+          : `<span class="tag-warn">${isEn ? `⚠ ${r.riskCount} high` : `⚠ Vượt ${r.riskCount} mốc`}</span>`;
+
+        return `
+          <tr>
+            <td style="font-family:var(--font-mono); color:var(--text-muted);">${start + idx + 1}</td>
+            <td><strong>${escapeHtml(r.food_name)}</strong></td>
+            <td><span class="${tagClass}">${getClusterLabel(r.cluster)}</span></td>
+            <td>${birchBadge}</td>
+            <td class="num">${r.calories.toFixed(0)}</td>
+            <td class="num">${r.protein_g.toFixed(1)}</td>
+            <td class="num">${r.fat_g.toFixed(1)}</td>
+            <td class="num">${r.carbs_g.toFixed(1)}</td>
+            <td class="num">${r.sugar_g.toFixed(1)}</td>
+            <td class="num">${r.saturated_fat_g.toFixed(1)}</td>
+            <td class="num">${r.sodium_mg.toFixed(0)}</td>
+            <td>${p75Badge}</td>
+            <td style="font-size:12px;">${getLocalizedAdvice(r)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const maxPage = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+      document.getElementById('pageInfoText').textContent = isEn
+        ? `Showing ${slice.length} of ${filteredRows.length.toLocaleString()} items (Page ${currentPage} / ${maxPage})`
+        : `Hiển thị ${slice.length} / ${filteredRows.length.toLocaleString()} thực phẩm (Trang ${currentPage} / ${maxPage})`;
+      document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+      document.getElementById('btnNextPage').disabled = currentPage >= maxPage;
+    }
+
+    /* =====================================================================
+       8. SINGLE FOOD SIMULATOR
+       ===================================================================== */
+    function fillPreset(type) {
+      const presets = {
+        melon: { name: "Honeydew Melon (Fresh)", cal: 36, prot: 0.5, fat: 0.1, carb: 9.1, fib: 0.8, sug: 8.1, sat: 0.0, sod: 18 },
+        salmon: { name: "Atlantic Salmon (Raw)", cal: 208, prot: 20.4, fat: 13.4, carb: 0.0, fib: 0.0, sug: 0.0, sat: 3.1, sod: 59 },
+        oats: { name: "Rolled Oats (Dry)", cal: 389, prot: 16.9, fat: 6.9, carb: 66.3, fib: 10.6, sug: 0.0, sat: 1.2, sod: 2 },
+        cookie: { name: "Chocolate Chip Cookie", cal: 488, prot: 5.0, fat: 24.0, carb: 64.0, fib: 2.1, sug: 35.0, sat: 11.5, sod: 380 }
+      };
+      const p = presets[type];
+      if (!p) return;
+      document.getElementById('in_name').value = p.name;
+      document.getElementById('in_calories').value = p.cal;
+      document.getElementById('in_protein').value = p.prot;
+      document.getElementById('in_fat').value = p.fat;
+      document.getElementById('in_carbs').value = p.carb;
+      document.getElementById('in_fiber').value = p.fib;
+      document.getElementById('in_sugar').value = p.sug;
+      document.getElementById('in_satfat').value = p.sat;
+      document.getElementById('in_sodium').value = p.sod;
+      runSinglePrediction();
+    }
+
+    function runSinglePrediction() {
+      const isEn = currentLang === 'en';
+      const raw = {
+        food_name: document.getElementById('in_name').value,
+        calories: document.getElementById('in_calories').value,
+        protein_g: document.getElementById('in_protein').value,
+        fat_g: document.getElementById('in_fat').value,
+        carbs_g: document.getElementById('in_carbs').value,
+        fiber_g: document.getElementById('in_fiber').value,
+        sugar_g: document.getElementById('in_sugar').value,
+        saturated_fat_g: document.getElementById('in_satfat').value,
+        sodium_mg: document.getElementById('in_sodium').value
+      };
+
+      const res = predictFoodRecord(raw);
+      const tagClass = res.cluster === 0 ? 'tag-c0' : res.cluster === 1 ? 'tag-c1' : 'tag-c2';
+
+      const riskList = [];
+      if (res.highSugar) riskList.push(isEn ? "High Sugar (>15g)" : "Đường cao (>15g)");
+      if (res.highSatFat) riskList.push(isEn ? "High Sat. Fat (>5.62g)" : "Béo BH cao (>5.62g)");
+      if (res.highSodium) riskList.push(isEn ? "High Sodium (>506mg)" : "Natri cao (>506mg)");
+
+      const riskBadges = riskList.length === 0
+        ? `<span class="tag-ok">${isEn ? '✓ Passes all 3 P75 cutoffs (Sugar, Sat. Fat, Sodium)' : '✓ Đạt chuẩn cả 3 mốc P75 (Đường, Béo BH, Natri)'}</span>`
+        : riskList.map(d => `<span class="tag-warn">⚠ ${d}</span>`).join(' ');
+
+      const cardTitle = isEn ? 'K-Means Classification Result' : 'Kết quả Phân loại K-Means';
+      const metaLine = isEn
+        ? `Centroid proximity: <strong>${res.confidence}%</strong> (d = ${res.distance.toFixed(2)}) • BIRCH cross-check: <strong>${res.isBoundary ? 'Cluster ' + res.birchCluster + ' (Boundary Zone)' : 'Matches Cluster ' + res.birchCluster}</strong>`
+        : `Độ gần tâm cụm: <strong>${res.confidence}%</strong> (d = ${res.distance.toFixed(2)}) • Đối chiếu BIRCH: <strong>${res.isBoundary ? 'Cụm ' + res.birchCluster + ' (Vùng ranh giới)' : 'Trùng khớp Cụm ' + res.birchCluster}</strong>`;
+      const adviceLabel = isEn ? 'Weight Control Guidance:' : 'Khuyến nghị kiểm soát cân nặng:';
+
+      document.getElementById('singleResultCard').innerHTML = `
+        <div class="card-head">
+          <h4>${cardTitle}</h4>
+          <span class="${tagClass}">${getClusterLabel(res.cluster)}</span>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <div style="font-size: 16.5px; font-weight: 700; margin-bottom: 4px;">${escapeHtml(res.food_name)}</div>
+          <div style="font-size: 12.5px; color: var(--text-sub);">${metaLine}</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom: 14px;">
+          ${riskBadges}
+        </div>
+        <div class="insight-box ${res.riskCount >= 2 ? 'amber' : ''}" style="margin-top:auto;">
+          <strong>${adviceLabel}</strong> ${getLocalizedAdvice(res)}.
+        </div>
+      `;
+    }
+
+    // Boot
+    setLanguage('vi');
+  </script>
+</body>
+</html>
